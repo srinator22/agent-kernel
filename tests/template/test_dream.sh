@@ -942,6 +942,36 @@ assert_eq "feedback: repeats are capped at 40 lines" "40" "$(grep -c '^big:R[0-9
 assert_file_has "feedback: the repeats cap reports the rest" "$DR" "5 more not shown"
 rm -rf "$CAPROOT" "$REPROOT"
 
+# --- writing remarks: lines tagged by the feedback hook, of any kind (ADR 0021) ---
+WRROOT="$(mktemp -d "${TMPDIR:-/tmp}/template-selftest.wr.XXXXXX")"
+WRLOG="$WRROOT/.work/feedback/log.jsonl"; WD="$WRROOT/st/digest.md"
+wrl() { fbl "$WRLOG" raw - "{\"v\":1,\"ts\":\"$2\",\"session\":\"sessGGGG\",\"branch\":\"b\",\"task\":\"t\",\"kind\":\"$1\",\"text\":\"$3\",\"files\":[\"a.md\"],\"said\":\"\"${4-,\"writing\":true}}"; }
+wrdg() { dg --root "$WRROOT" --projects-dir "$PROJE" --state-dir "$WRROOT/st"; }
+wrl message 2026-11-08T10:00:00Z "the invented note is too wordy"
+wrdg
+assert_rc "writing: a tagged plain message alone makes a digest" 0
+wrl correction 2026-11-08T11:00:00Z "no, too long $(printf 'q%.0s' $(seq 1 500))"
+wrl correction 2026-11-08T12:00:00Z "no, an untagged line" ""
+wrl message 2026-11-08T12:30:00Z "a tag that is not true" ',"writing":"no"'
+wrdg
+assert_file_has "writing: counts" "$WD" "2 remarks; 2 shown, 0 dropped by the 4000 byte cap"
+assert_file_has "writing: newest first, clipped" "$WD" "- w1 [correction] 2026-11-08 sessGGGG b task t: no, too long qqq"
+assert_file_lacks "writing: clipped at 400" "$WD" "$(printf 'q%.0s' $(seq 1 400))"
+assert_file_has "writing: a plain message is listed" "$WD" "- w2 [message] 2026-11-08 sessGGGG b task t: the invented note is too wordy; files: a.md"
+assert_file_lacks "writing: untagged lines are not" "$WD" "- w3 "
+assert_file_has "writing: a tagged correction stays in Feedback" "$WD" "- f2 [correction] 2026-11-08 sessGGGG b task t: no, too long qqq"
+run bash scripts/dream.sh done --root "$WRROOT" --state-dir "$WRROOT/st"
+wrdg
+assert_rc "writing: done commits the offset, so nothing is left" 3
+for n in $(seq 10 29); do wrl message "2026-11-08T13:$n:00Z" "wordy $n $(printf 'p%.0s' $(seq 1 380))"; done
+wrdg
+WB="$(grep '^- w[0-9]* ' "$WD" | wc -c)"
+if (( WB <= 4000 && WB > 2000 )); then t_ok "writing: lines stay within 4000 bytes"; else t_bad "writing: lines stay within 4000 bytes ($WB)"; fi
+assert_file_has "writing: the cap keeps the newest" "$WD" "wordy 29"
+assert_file_lacks "writing: and drops the oldest" "$WD" "wordy 10 "
+assert_file_has "writing: zero case" "$D0" "no new writing remarks"
+rm -rf "$WRROOT"
+
 # --- papercuts: the agent's friction reports (scripts/papercut.sh) as an evidence section ---
 # The whole log is read at each digest (it is capped at 200 entries, no offset is kept).
 dg --projects-dir "$PROJ3" --state-dir "$FIX/statep0"

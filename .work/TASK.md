@@ -48,16 +48,19 @@ main as the only branch.
 ## Plan
 | node | depends on | owner files | worker tier | status |
 |---|---|---|---|---|
-| N1 | - | scripts/tree-id.sh, scripts/session-context.sh, scripts/private-terms.sh, scripts/check.sh, .github/workflows/ci.yml | strong | doing |
-| N2 | - | docs/library/skills/writing-for-people/SKILL.md, docs/library/tools/tests/test_writing_check.py, docs/research/2026-12-24-writing.md | strong | doing |
-| N3 | - | scripts/dream/feedback.py, scripts/dream/dream.py, .claude/agents/dreamer.md, .codex/agents/dreamer.toml | strong | doing |
-| N4 | - | docs/library/mcp, docs/library/procedures/mcp-server.md | strong | doing |
-| N5 | - | AGENTS.md, REVIEW.md, .claude/settings.json, .claude/agents/reviewer.md, docs/procedures, docs/rules/models.md, docs/library/tools/stl_bbox.py | advisor | doing |
-| N6 | N1, N2, N3, N4, N5 | docs/library/README.md, docs/BLUEPRINT.md, BACKLOG.md, tests/BUDGET | advisor | todo |
+| N1 | - | scripts/tree-id.sh, scripts/session-context.sh, scripts/private-terms.sh, scripts/check.sh, .github/workflows/ci.yml | strong | done |
+| N2 | - | docs/library/skills/writing-for-people/SKILL.md, docs/library/tools/tests/test_writing_check.py, docs/research/2026-12-24-writing.md | strong | done |
+| N3 | - | scripts/dream/feedback.py, scripts/dream/dream.py, .claude/agents/dreamer.md, .codex/agents/dreamer.toml | strong | done |
+| N4 | - | docs/library/mcp, docs/library/procedures/mcp-server.md | strong | done |
+| N5 | - | AGENTS.md, REVIEW.md, .claude/settings.json, .claude/agents/reviewer.md, docs/procedures, docs/rules/models.md, docs/library/tools/stl_bbox.py | advisor | done |
+| N6 | N1, N2, N3, N4, N5 | docs/library/README.md, docs/BLUEPRINT.md, BACKLOG.md, tests/BUDGET | advisor | doing |
 
 ## Plan verdict
 
 ## Progress log
+- 2026-12-25 N1 to N5 done. Local results: test_tree_id 24, test_session_context 140, test_check_always_fast 46, test_ci_gate_files 16, test_private_terms 147, test_feedback 119, test_dream 439, writing check 26, stl_bbox 8 passed, 0 failed; Inventor server 70 passed with a fake Inventor, 11 live tests not run on the copy; KiCad patches apply at cbb59a6, 17 tests passed. CadQuery absent, so 10 mesh tests skipped.
+- 2026-12-25 The writing detector was tried on 4603 real local messages: it first caught about 8 true remarks and missed clear requests to reword a text; STRONG_ACT added with failing tests first.
+- 2026-12-25 A builder ran git fetch --dry-run in a live server clone outside this repository, against the brief: unused objects were added to its .git folder; its branch and files are unchanged. Told the owner.
 - 2026-12-25 PR 24, PR 25 and task/mesh-to-cad merged onto b21/central; dream set A applied; 79 finished backlog rows archived.
 
 ## Review verdict

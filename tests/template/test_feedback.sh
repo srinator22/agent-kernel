@@ -230,6 +230,43 @@ check_kind preference "i want it perfect"
 check_kind deferral "that is wrong, do it later"
 check_kind deferral "always do that later"
 
+# --- A5b: remarks on the quality of a text are tagged for the writing skill (ADR 0021) ---
+hook "this email sounds like AI"
+assert_last_has "writing: a remark is tagged" '"writing":true'
+assert_last_has "writing: and its kind is unchanged" '"kind":"message"'
+hook "write a test"
+assert_last_lacks "writing: an ordinary request has no field" '"writing"'
+cat > "$FIX/wr.py" <<'PYEOF'
+import sys, time
+sys.path.insert(0, sys.argv[1])
+import feedback
+YES = """sounds like AI|it still souds liek chatgpt|this does not sound like me|make it sound more human
+too long|its to long|still too wordy|way too long, cut it in half|confusing|this is confusing|cofusing
+reword this|rephrase the second part|make it shorter|much clearer now|i don\u2019t understand
+the email is too long|the summary is confusng|that sentance is hard to follow|too much jargon
+your explanation of the code is confusing|the commit message is unclear|the tone is off|less verbose answers please
+love the wording|this reads well|the intro is perfect|i want shorter answers|use plain english
+can you write this letter better|could you word it better|drop that line, thats very ai|people can tell ai wrote this
+this should be easy to read for people|fix the tests. also your answer was too long"""
+NO = """write a test|the file is too long to load|this function is confusing|run the tests again|sounds good|perfect
+the build takes too long|we waited too long for the email|the document is too long to load|write a short email to the supplier
+the function works, but it is confusing|the report function is confusing|looks like the email is broken|clear the cache
+convert the id to long|run it with verbose output|plot the confusion matrix|sounds like the machine is jammed
+i would like the report by friday|the message handler is unclear|write this parser better|make the button easier to read|train the ai again|use a shorter timeout|please add a readme|"""
+for want, block in ((True, YES), (False, NO)):
+    for text in block.replace("\n", "|").split("|"):
+        if feedback.is_writing_remark(text) is not want:
+            print("want %s: %s" % (want, text))
+start = time.perf_counter()
+for pad in ("too ", "it is ", "the email ", "a", "sounds so ", "i really "):
+    feedback.is_writing_remark(pad * 5000)
+if time.perf_counter() - start > 1:
+    print("slow on a long prompt")
+print("done")
+PYEOF
+. "$T_ROOT/scripts/find-python.sh"
+assert_eq "writing: remarks are told from ordinary requests, quickly" "done" "$("$PY" "$FIX/wr.py" "$FIXW/scripts/dream" 2>&1)"
+
 # --- A6: the hook's own git call stays far inside the 5 s hook budget ---
 . "$T_ROOT/scripts/find-python.sh"; PYX="$PY"
 tmo="$("$PYX" -I - "$FIXW/scripts/dream" "$FIXW" <<'PYEOF' 2>&1

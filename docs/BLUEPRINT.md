@@ -88,6 +88,7 @@ docs/
     0018-gate-changes-need-a-human-label.md
     0019-reuse-the-template-self-test-result-when-its-declared-inputs.md
     0020-template-kernel-adoption.md
+    0021-the-writing-skill-improves-through-the-dream.md
   procedures/
     start.md                  # the /start interview + adaptation ritual (one-shot)
     ship.md                   # done-gate: verify, version, changelog, push, monitor to terminal
@@ -755,3 +756,11 @@ One line each; the record is the ADR or file named.
 - CI scans every pull request and push range against the `PRIVATE_TERMS` secret (`scripts/private-terms.sh range`); `gate-label` runs on every pull request and cannot skip; main requires `check`, `gate-label` and `private-terms` with admins included (ADR 0018 amendment).
 - ADR 0020: `scripts/template-sync.sh --accept-kernel` and `scripts/fleet-sync.sh`; non-kernel files always sync, and a kernel change is accepted per project by the human or by the standing override phrase the human records.
 - `scripts/doc-budget.sh` (step 5n) holds `docs/procedures` to 1100 lines, 160 per file, with every anchor in `tests/docs/procedure-anchors.txt` still under `docs/`.
+
+## Amendment 9 (2026-12-25): work from other projects, and a writing skill that learns
+
+- ADR 0021: `docs/library/skills/writing-for-people` is the master copy of the writing skill. The feedback hook tags the owner's remarks on writing, the digest lists them, and the dreamer proposes `[writing]` edits that the owner approves by number.
+- `scripts/papercut.sh` files what got in the agent's way in a local log; each dream digest shows it.
+- `docs/library/mcp/` holds KiCad server patches and a changed copy of an Inventor server; `docs/library/` also gains `mesh-to-cad` (unfinished), `stl_bbox`, `mcp-server`, `skill-eval` and `measure`.
+- Session start prints a digest of a task record above 12000 bytes. `scripts/private-terms.sh` uses the main checkout's list in a linked worktree. `scripts/tree-id.sh` ignores files being written in `.work/`.
+- `REVIEW.md` says what blocks a merge. Later review rounds get the earlier findings, and a third FAIL goes to the owner.

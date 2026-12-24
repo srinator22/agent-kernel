@@ -53,6 +53,9 @@ lines and the rules in docs/preferences/*.md (at most 40 lines). done commits
 the offset, then rotates a log over 5 MB to log.1.jsonl (one kept) and resets
 the offset to 0; the exit-3 digest, which commits offsets itself, rotates the
 same way so a log of plain messages cannot grow without bound.
+"## Writing remarks" lists the log lines of any kind that feedback.py tagged
+"writing": true, newest first (capped at 4000 bytes); a line may stand there
+and in Feedback, and one alone is enough for a digest.
 Papercuts: each digest also reads the agent's friction reports, <main checkout>/
 .work/papercuts/log.jsonl (written by scripts/dream/papercut.py, which imports
 the readers here), whole each time: the log is capped at 200 entries, so no
@@ -72,7 +75,7 @@ last newline); DREAM_ZSTD=none|python|cli forces the reader. With none, the
 digest says how many rollouts it skipped. due reads only the first line of a
 rollout it has not seen and only of rollouts modified after the last dream.
 Exit codes: 0 ok (due: due); 1 not due; 2 usage error or ordering error;
-3 digest found neither a new signal nor a new feedback line to show. Dependencies: Python 3 standard library, git
+3 digest found neither a new signal nor a new feedback or writing line to show. Dependencies: Python 3 standard library, git
 (optional, for worktrees). Assumption: a transcript line is complete only when
 it ends in a newline; a partial last line is left for the next run. Malformed
 lines are counted only among lines that pass the raw path prefilter.
@@ -135,6 +138,7 @@ STOP = {"about", "after", "again", "always", "never", "their", "there", "these",
 FEEDBACK_KINDS = ("deferral", "correction", "preference", "approval")
 REPEAT_KINDS = ("correction", "preference")
 FEEDBACK_BYTES, REPEAT_LINES, LOG_ROTATE = 12000, 40, 5 * 1024 * 1024
+WRITING_BYTES = 4000
 PREF_DIR = os.path.join("docs", "preferences")
 # Papercuts (scripts/papercut.sh): the log folder under .work, the entry cap
 # and field limit that "add" enforces, the allowed --refusal values (the first
@@ -1244,12 +1248,37 @@ def rotate_feedback(c, state):
     write_json(c.sp("state.json"), state)
 
 
-def feedback_line(i, e):
+def feedback_line(label, e):
     files = e.get("files")
     files = ", ".join(x for x in files if isinstance(x, str)) if isinstance(files, list) else ""
-    return "- f%d [%s] %s %s %s task %s: %s; files: %s" % (
-        i, e["kind"], str(e.get("ts") or "")[:10], e.get("session") or "-", e.get("branch") or "-",
+    return "- %s [%s] %s %s %s task %s: %s; files: %s" % (
+        label, e["kind"], str(e.get("ts") or "")[:10], e.get("session") or "-", e.get("branch") or "-",
         e.get("task") or "-", clean(e["text"], MSG_LIMIT), files or "-")
+
+
+def fit_lines(prefix, entries, cap):
+    """Digest lines with ids <prefix>1, <prefix>2, ... until the next would pass cap bytes."""
+    kept, used = [], 0
+    for i, e in enumerate(entries, 1):
+        line = feedback_line("%s%d" % (prefix, i), e)
+        used += len(line.encode("utf-8")) + 1
+        if used > cap:
+            break
+        kept.append(line)
+    return kept
+
+
+def writing_section(entries):
+    """(lines of the Writing remarks section, number of tagged entries)."""
+    found = [e for e in entries if e.get("writing") is True]
+    found.sort(key=lambda e: str(e.get("ts") or ""), reverse=True)
+    out = ["", "## Writing remarks"]
+    if not found:
+        return out + ["no new writing remarks"], 0
+    kept = fit_lines("w", found, WRITING_BYTES)
+    out.append("script guess: the owner on the quality of a text; %d remarks; %d shown, %d dropped by the %d byte cap"
+               % (len(found), len(kept), len(found) - len(kept), WRITING_BYTES))
+    return out + kept, len(found)
 
 
 def register_table_kind(cells):
@@ -1313,14 +1342,7 @@ def feedback_sections(c, entries, nread, bad, exists):
     shown = [e for e in entries if e["kind"] in FEEDBACK_KINDS]
     shown.sort(key=lambda e: str(e.get("ts") or ""), reverse=True)
     shown.sort(key=lambda e: FEEDBACK_KINDS.index(e["kind"]))  # stable: newest first in a kind
-    kept, used = [], 0
-    for i, e in enumerate(shown, 1):
-        line = feedback_line(i, e)
-        cost = len(line.encode("utf-8")) + 1
-        if used + cost > FEEDBACK_BYTES:
-            break
-        used += cost
-        kept.append(line)
+    kept = fit_lines("f", shown, FEEDBACK_BYTES)
     if nread:
         out.append("log: %d new lines read, %d malformed; %d shown, %d dropped by the %d byte cap"
                    % (nread, bad, len(kept), len(shown) - len(kept), FEEDBACK_BYTES))
@@ -1634,12 +1656,13 @@ def cmd_digest(c, a):
 
     fb_entries, fb_off, fb_n, fb_bad, fb_exists = read_feedback(c)
     fb_lines, fb_shown = feedback_sections(c, fb_entries, fb_n, fb_bad, fb_exists)
+    wr_lines, wr_shown = writing_section(fb_entries)
     nextstate = {"version": 1, "files": newfiles, "feedback": {"offset": fb_off},
                  "known_roots": sorted(set(c.state["known_roots"]) | set(wts)),
                  "last_dream": c.state["last_dream"], "dreams": c.state["dreams"]}
     since = c.state["last_dream"] or "the first dream"
     nxt = c.sp("state.next.json")
-    if not raw and not fb_shown:
+    if not raw and not fb_shown and not wr_shown:
         write_json(c.sp("state.json"), nextstate)
         rotate_feedback(c, nextstate)
         if os.path.exists(nxt):
@@ -1665,7 +1688,7 @@ def cmd_digest(c, a):
         "transcripts: %d with matches of %d read; new lines read: %d; malformed: %d" % (hit_n, read_n, lines_n, bad_n),
         "signals: %d kept, %d dropped by the %d byte cap" % (len(kept), dropped, a.max_bytes),
     ] + (["codex: %d compressed rollouts skipped (no zstd reader: install zstd or use Python 3.14)"
-          % st["skipped"]] if st["skipped"] else []) + impact_lines(c, pairs, counts) + scorecard_lines(c, pairs) + fb_lines + papercut_sections(c) + [
+          % st["skipped"]] if st["skipped"] else []) + impact_lines(c, pairs, counts) + scorecard_lines(c, pairs) + fb_lines + wr_lines + papercut_sections(c) + [
         "",
         "## Signals",
         "Kinds: C correction, D denied, H hook block, I interrupt, E failed tool call, U message, M mid-turn message.",

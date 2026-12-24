@@ -26,10 +26,9 @@ Taste pass below.
    hook blocks, interrupts, failed tool calls, plain messages; owner
    messages only), capped at 40 KB, plus hygiene numbers
    (`scripts/dream.sh hygiene`) and the Feedback and Repeats sections.
-   Exit 3 means neither a new signal nor a new feedback line of kind
-   deferral, correction, preference or approval: say so and stop; no model
-   runs. State lives in the main checkout's `.work/dream/`. For a
-   worktree created and removed between two digests, pass
+   Exit 3 means neither a new signal nor a new line in Feedback or Writing
+   remarks: say so and stop; no model runs. State lives in the main
+   checkout's `.work/dream/`. For a worktree created and removed between two digests, pass
    `--match <its path>` to the next digest.
 3. Dispatch the `dreamer` agent (standard tier, read-only) with the digest
    path and this repository's Claude auto-memory folder. It returns
@@ -52,8 +51,7 @@ Taste pass below.
 
 Every digest has a "## Scorecard" section;
 `scripts/dream.sh scorecard` prints the same section read-only. A script
-builds it from reports and files;
-no model writes it, so the dreamer cannot grade itself. It shows:
+builds it; no model writes it, so the dreamer cannot grade itself. It shows:
 - one row per report (last 10): proposals, numbers approved and
   declined, or "no Outcome recorded";
 - the approval rate per proposal kind (the bracket tag);
@@ -66,16 +64,16 @@ more digits, as INDEX.md writes them.
 
 ## Feedback and Repeats
 
-Two more digest sections read
+Digest sections from
 `.work/feedback/log.jsonl` in the main checkout (UserPromptSubmit hook,
 gitignored).
 - "## Feedback": lines of kind deferral, correction, preference or
   approval, newest first (ids f1, f2), with
   text clipped to 400 characters, at most 12000 bytes. The
-  kind is a guess, not a verdict.
+  kind is a guess.
 - "## Repeats": rules in `docs/preferences/*.md` sharing two or more words
   with a correction or preference, as `<rule ID> <- f<N> (words)`, at most 40
-  lines; the dreamer judges each. Repeats counts change only
+  lines. Repeats counts change only
   through an approved proposal.
 
 `done` commits the log offset, then renames a log over 5 MB to
@@ -90,7 +88,8 @@ Extra proposal kinds:
   and the date;
 - `[escalate]`: a rule with repeats moves from Review to a named check
   (a BACKLOG row or a test);
-- `[baseline]`: an approved deliverable becomes a baselines row.
+- `[baseline]`: an approved deliverable becomes a baselines row;
+- `[writing]`: an edit to the writing skill, from "## Writing remarks".
 
 ## Taste pass
 
