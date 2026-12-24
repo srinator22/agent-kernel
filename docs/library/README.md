@@ -27,6 +27,7 @@ asks for it.
     docs/library/hooks/<hook>           harness hook; tests in hooks/tests/
     docs/library/examples/<name>/       worked example of a procedure (records, no outputs)
     docs/library/toolchains/<name>.md   checked set of external tools for an activity
+    docs/library/mcp/<server>/          MCP server: patches against a named upstream commit, or a full copy with ORIGIN.md
     docs/library/README.md              this file
 
 Every tools/ and hooks/ test runs in the template self-test
@@ -81,6 +82,8 @@ tests with `bash docs/library/tools/tests/<test>.sh`. Every tool takes
 | `check_defect_memory.py` | Validates `docs/DEFECT_MEMORY.md`: header, IDs sequential per prefix, no empty cells, status forms, `superseded by` targets, defence paths of fixed rows. |
 | `kb_index.py` | Local SQLite full-text index and ranked search over Markdown and text; PDF and spreadsheet support when `pymupdf` or `openpyxl` is installed. Keep `.kb/` out of git. |
 | `fixture-guard.sh` | Fails a commit that changes a golden fixture and the code it pins together without a marker line in the body (SC-3). |
+| `../skills/writing-for-people/check.py` | Flags wording worth a second look in a text for people, by kind of text (`--kind`), with an optional list of the project's own shorthand (`--words`); a hit means look, a clean run proves nothing. Lives in the skill folder, tested by `tests/test_writing_check.py`. |
+| `stl_bbox.py` | Size and triangle count of STL files, with expected-size and build-volume checks; catches unit slips and stale exports. |
 | `check-project-readmes.sh` | Requires every folder under a projects directory to have a README with the required headings. |
 
 Render tools (`product-render` procedure; since 2026-11-17 a second project
@@ -114,8 +117,9 @@ path, so CI needs neither. Tools marked (Blender) run inside Blender through
 | `render_overlay.py` | Label track with side consistency, safe area, overlap and title hold; writes the track `render_encode` consumes. |
 | `fit_check.py` | Box-level collisions, clearances and real-dimension scale checks at every keyframe state. |
 
-Mesh-to-CAD tools (`mesh-to-cad` procedure; copy the set with
-`tests/mesh_fixtures.py`). `mesh_core` is stdlib and runs in the self-test;
+Mesh-to-CAD tools (`mesh-to-cad` procedure). Unfinished: they were used on one
+conversion and have had no independent review. Copy the set with
+`tests/mesh_fixtures.py`. `mesh_core` is stdlib and runs in the self-test;
 `mesh_brep` and `mesh_verify` need CadQuery (OpenCascade) and their tests are
 skipped without it; `inventor_build` plans in stdlib and builds through
 Inventor COM.
@@ -191,7 +195,17 @@ one that proved unhelpful is archived with its reason.
 | engineering-media | toolchain | Free tools checked together for structural FEA, flow, mechanisms, people and results-to-render, with licences, install sources, the check each passed and install pitfalls; read at discover step 2 | a consumer hardware product project |
 | mesh-to-cad | skill | Drives a mesh (CAD export or cleaned scan) to verified closed STEP solids and a parametric part, with independent checks before delivery | a sensor circuit board conversion |
 | mesh-to-cad | procedure | Stages 1 to 8 (inventory, names and colours, build, verify, independent checks, parametric part, design parameters, deliver), gates and the pitfalls found | a sensor circuit board conversion |
-| mesh tools | tools | `mesh_core`, `mesh_brep`, `mesh_verify`, `inventor_build`, with tests | a sensor circuit board conversion (ported and generalised) |
+| mesh_core | tool | Mesh reading, body segmentation, repair, loop fitting and build plans; standard library only (unfinished item) | a sensor circuit board conversion (ported and generalised) |
+| mesh_brep | tool | Builds closed, valid, named STEP solids from the plans; needs CadQuery (unfinished item) | a sensor circuit board conversion (ported and generalised) |
+| mesh_verify | tool | Checks STEP files against the STL without the builder's data; needs CadQuery (unfinished item) | a sensor circuit board conversion (ported and generalised) |
+| inventor_build | tool | Rebuilds the result as a parametric Inventor part, or prints the plan (unfinished item) | a sensor circuit board conversion (ported and generalised) |
+| stl_bbox | tool | Size and triangle count of STL files, with expected-size and build-volume checks | a 3D-printed product project |
+| mcp-server | procedure | Rules for building, upgrading and adopting an MCP server: pinned version, tool table, preview with a one-use token, read-only switch, time limits, tests against a fake, switch and switch-back steps | tool servers for CAD and circuit board work |
+| kicad | mcp patches | Two patches for mixelpixx/KiCAD-MCP-Server (MIT) at a named commit: Python paths of the running KiCad only, project-relative library paths, several units in `create_symbol` | a circuit board tool server |
+| inventor | mcp server | Changed full copy of NeonGlay/inventor-mcp (MIT, archived): separate sessions, undo on a bad result, model checks, pictures, checked export; `ORIGIN.md` has installation and limits | a CAD tool server |
+| writing-for-people | skill | Writes, rewrites and checks text for one named reader, with a recipe per kind of text and a wording checker (`check.py`); this copy is the master and improves through the dream (ADR 0021) | a hardware product project |
+| measure | procedure | How to trust a performance number, and a bounded loop for improving one | new (published benchmark and autoresearch advice) |
+| skill-eval | procedure | Compares a skill before and after an edit, and without it, on fixed cases judged blind | new (published skill evaluation advice) |
 | mesh-to-cad | toolchain | CadQuery and OpenCascade, trimesh, Inventor; commercial and learned alternatives considered, with licences and why not used | a sensor circuit board conversion |
 
 ## Considered and not ported
