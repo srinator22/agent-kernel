@@ -14,7 +14,7 @@ main as the only branch.
 
 ## Non-goals
 - No change in any other project folder; they are read only.
-- The Vault MCP server and simkit stay out (owner, 2026-12-25): employer content, no licence.
+- Two other private tools stay out (owner, 2026-12-25): no licence and content that is not public.
 - Items from repositories of the owner's employer (clone-sync, step_bom): ownership not confirmed.
 - Fleet dream proposals and taste proposals: not approved by the owner on 2026-12-25.
 - Kernel text. Renaming the ship skill (BACKLOG row). Fleet project syncs.
