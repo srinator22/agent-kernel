@@ -1,0 +1,11 @@
+# ruff contract for the vendored server code below this folder. It keeps the
+# library's rules and switches off only the four style rules that upstream's
+# code breaks (one-line statements, an unused import, unused variables), so the
+# copy stays close to its source.
+extend = "../ruff.toml"
+
+[lint]
+ignore = ["E701", "E702", "F401", "F841"]
+
+[format]
+exclude = ["*.py", "*.md"]
