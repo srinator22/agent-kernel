@@ -15,7 +15,7 @@ main as the only branch.
 ## Non-goals
 - No change in any other project folder; they are read only.
 - Two other private tools stay out (owner, 2026-12-25): no licence and content that is not public.
-- Items from repositories of the owner's employer (clone-sync, step_bom): ownership not confirmed.
+- Two items from an employer's repositories: ownership not confirmed.
 - Fleet dream proposals and taste proposals: not approved by the owner on 2026-12-25.
 - Kernel text. Renaming the ship skill (BACKLOG row). Fleet project syncs.
 
@@ -63,6 +63,7 @@ main as the only branch.
 - 2026-12-25 The writing detector was tried on 4603 real local messages: it first caught about 8 true remarks and missed clear requests to reword a text; STRONG_ACT added with failing tests first.
 - 2026-12-25 A builder ran git fetch --dry-run in a live server clone outside this repository, against the brief: unused objects were added to its .git folder; its branch and files are unchanged. Told the owner.
 - 2026-12-25 Owner added two points in chat: mark the KiCad patches unfinished, and bring in the closed design loop. Both done; the loop is written from one project's records, generic.
+- 2026-12-25 Review round 1 (HEAD 24f31fb): FAIL. Blocking: the CI log was not ready; test sentences and one pattern followed the owner's own wording, and Non-goals named two private items. Minor: a slow pattern in feedback.py, a bugfix.md sentence without its subject, a tab in an example path, the wording in style-exempt.list. All fixed; the slow pattern had a failing test first.
 - 2026-12-25 PR 24, PR 25 and task/mesh-to-cad merged onto b21/central; dream set A applied; 79 finished backlog rows archived.
 
 ## Review verdict

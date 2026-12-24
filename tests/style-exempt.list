@@ -4,7 +4,7 @@
 # wildcards. An entry that matches no tracked file fails the check (stale).
 # The secret scan never reads this list. Never hide a file from the style scans
 # with a .gitattributes -diff: that also hides it from diff-based secret scans.
-# Copied from MIT upstreams; kept as published (docs/library/mcp/*/ORIGIN.md, README.md).
+# Changed copies of MIT upstreams, which keep the upstream's dashes (docs/library/mcp/*/ORIGIN.md, README.md).
 docs/library/mcp/inventor/README.md
 docs/library/mcp/inventor/docs/inventor-api-notes.md
 docs/library/mcp/inventor/llms-install.md

@@ -22,4 +22,4 @@
    data independently of the unit tests.
 6. Ship per `docs/procedures/ship.md`: step 5 is its gate run, and its
    Independent adversarial review (the reviewer agent) is the only one.
-   Speed: that is never permission to skip re-verification.
+   Parallelizing for speed: that is never permission to skip re-verification.

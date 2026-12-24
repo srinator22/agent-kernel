@@ -78,7 +78,7 @@ Helper: `circumradius = s / √3`, `apothem = s / 2`.
 ```python
 """DIN 934 hex nut — parametric. Pass thread spec, get the part."""
 import sys, os, math
-sys.path.insert(0, r"C:\path	o\inventor-mcp")  # repo root
+sys.path.insert(0, r"C:/path/to/inventor-mcp")  # repo root
 from src.inventor_api import InventorConnection
 
 # === DIMENSIONS ===

@@ -246,8 +246,8 @@ reword this|rephrase the second part|make it shorter|much clearer now|i don\u201
 the email is too long|the summary is confusng|that sentance is hard to follow|too much jargon
 your explanation of the code is confusing|the commit message is unclear|the tone is off|less verbose answers please
 love the wording|this reads well|the intro is perfect|i want shorter answers|use plain english
-can you write this letter better|could you word it better|drop that line, thats very ai|people can tell ai wrote this
-this should be easy to read for people|fix the tests. also your answer was too long"""
+please phrase my caption better|could you word it better|the second line is too ai|people can tell ai wrote this
+it must be easy to read for everyone|fix the tests. also your answer was too long"""
 NO = """write a test|the file is too long to load|this function is confusing|run the tests again|sounds good|perfect
 the build takes too long|we waited too long for the email|the document is too long to load|write a short email to the supplier
 the function works, but it is confusing|the report function is confusing|looks like the email is broken|clear the cache
@@ -258,7 +258,7 @@ for want, block in ((True, YES), (False, NO)):
         if feedback.is_writing_remark(text) is not want:
             print("want %s: %s" % (want, text))
 start = time.perf_counter()
-for pad in ("too ", "it is ", "the email ", "a", "sounds so ", "i really "):
+for pad in ("too ", "it is ", "the email ", "a", "sounds so ", "i really ", "make "):
     feedback.is_writing_remark(pad * 5000)
 if time.perf_counter() - start > 1:
     print("slow on a long prompt")

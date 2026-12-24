@@ -83,7 +83,7 @@ QUALITY_NOUN = re.compile(
     r"(?:is|was|are|looks?|sounds?|feels?) (?:\w+ ){0,2}(?:great|perfect|good(?! to)|excellent|better|weird|"
     r"terrible|awful|bad|off))\b" % QUALITY, re.I)
 FILLER = (r"(?:(?:no|ok|okay|but|and|so|still|way|far|much|this|that|that's|thats|these|it|its|it's|is|"
-          r"are|was|be|just|really|very|a|bit|little|kind|of|now|i|i'm|im|sorry|please|pls|make|makes?|"
+          r"are|was|be|just|really|very|a|bit|little|kind|of|now|i|i'm|im|sorry|please|pls|makes?|"
           r"your|you|more|also|again|here|to|me|at|all|than|before|them|either|should|must|for|people|"
           r"anyone|everyone)\b ?)*")
 QUALITY_ALONE = re.compile(r"^%s(?:%s)\b ?%s$" % (FILLER, QUALITY, FILLER), re.I)
@@ -99,7 +99,7 @@ STRONG = re.compile(
 # Requests and complaints that name the act of writing or the machine.
 STRONG_ACT = re.compile(
     r"\b(?:write|say|word|phrase) (?:this|that|it|the|my)(?: %s)? better\b|"
-    r"\b(?:very|too|so|overtly) ai(?=$| (?:etc|and|again)\b)|"
+    r"\b(?:very|too|so) ai(?=$| (?:and|again)\b)|"
     r"\bai (?:has |had )?(?:wrote|written)\b|\bwritten by (?:an )?ai\b" % TEXT, re.I)
 # "Too long" as a time or as a size limit is not about a text.
 NOT_QUALITY = re.compile(
