@@ -30,7 +30,10 @@ trap 'rm -f "$tmp_index" "$tmp_index.lock"' EXIT
 if [[ -f "$real_index" ]]; then cp "$real_index" "$tmp_index"; fi
 
 export GIT_INDEX_FILE="$tmp_index"
-git -c core.safecrlf=false add -A -- . >/dev/null 2>&1 || { echo "tree-id: git add into the temporary index failed" >&2; exit 1; }
+# .work/ is left out of the add itself: a log being written there (check output
+# redirected into .work/) makes git add fail. The rm below is still needed,
+# because the seeded index already holds the tracked .work/ files.
+err="$(git -c core.safecrlf=false add -A -- . ':(exclude).work' 2>&1 >/dev/null)" || { echo "tree-id: git add into the temporary index failed: ${err##*$'\n'}" >&2; exit 1; }
 git rm -r -q --cached --ignore-unmatch -- .work CHANGELOG.md >/dev/null 2>&1 || { echo "tree-id: git rm --cached in the temporary index failed" >&2; exit 1; }
 tree="$(git write-tree)" || { echo "tree-id: git write-tree failed" >&2; exit 1; }
 echo "$tree"

@@ -262,13 +262,24 @@ jobs:
   # copy (test_check_always_started.sh no longer runs it a second time inside
   # check.sh), and AGENTS.md, BLUEPRINT, profile or skill changes can break an
   # adopted project as surely as a script change. About a minute.
+  # A started project that keeps this file has nothing to adopt, and
+  # start-reset-lessons.sh refuses there. The steps skip, not the job: the
+  # required check must still report success.
   adopted-project:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+      - name: Detect a started project
+        id: started
+        run: |
+          if [[ -f .start-done ]]; then
+            echo "::notice::.start-done exists: this repository is a started project, so there is no template copy to adopt; the remaining steps are skipped."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Adopt the template in a scratch folder
+        if: ${{ steps.started.outputs.skip != 'true' }}
         run: |
           set -euo pipefail
           src="$PWD"
@@ -307,6 +318,7 @@ jobs:
           git commit -q -m "chore: adopt the template"
           echo "scratch=$scratch" >> "$GITHUB_ENV"
       - name: Run the gauntlet in the adopted project
+        if: ${{ steps.started.outputs.skip != 'true' }}
         run: |
           set -o pipefail
           cd "$scratch"

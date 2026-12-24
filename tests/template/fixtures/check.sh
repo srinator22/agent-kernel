@@ -43,7 +43,7 @@ TREE_LINE=0
 on_exit() {
   local rc=$? tid
   if (( TREE_LINE && rc == 0 && ! QUICK )); then
-    tid="$(bash scripts/tree-id.sh 2>/dev/null)" || tid="N/A - scripts/tree-id.sh failed or is missing"
+    tid="$(bash scripts/tree-id.sh)" || tid="N/A - scripts/tree-id.sh failed or is missing"
     echo "check.sh: verified tree $tid"
   fi
   if (( FAST )); then echo "$FAST_NOTICE (exit $rc)"; fi
@@ -79,6 +79,8 @@ fast_changed() {
 # indirectly cannot be traced), or when every test names it (lib.sh). One
 # reason line per selection goes to stderr ("changed-test", "owner:<path>",
 # "widen:<path>") so a surprising selection can be traced.
+# Exception: a path under .work/ selects nothing. It is task state no test
+# reads, and tests use the same basenames for their own fixture files.
 # Exception: a path tests/template/selftest-inputs.list declares "exists:" is
 # only required to be present, no test reads its content (tests name .work/
 # TASK.md for their own fixture copy), so its basename selects nothing; the
@@ -98,6 +100,7 @@ fast_select() {
           echo "check --fast: select $f (changed-test)" >&2
         fi
         continue ;;
+      .work/*) echo "check --fast: skip $f (task state under .work/)" >&2; continue ;;
     esac
     case "$f" in
       scripts/*|tests/template/*|.claude/*|.codex/*)

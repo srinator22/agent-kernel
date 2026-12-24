@@ -2,7 +2,9 @@
 # private-terms.sh - keep private words out of the repository
 # (docs/rules/security.md). The owner lists one term per line in the
 # gitignored .work/private-terms.txt (PRIVATE_TERMS_FILE overrides the path;
-# a relative path is read from the repository root). Terms are fixed
+# a relative path is read from the repository root). A linked worktree does
+# not have that ignored file, so without an override the main checkout's list
+# is used there. Terms are fixed
 # strings, ASCII case-insensitive; a non-ASCII byte matches exactly. Blank
 # lines and lines starting with # are ignored; a term needs 3 bytes.
 #   check    staged content (text and binary), tracked paths, local branch
@@ -51,6 +53,17 @@ no_terms() {
 }
 
 TERMS="${PRIVATE_TERMS_FILE:-.work/private-terms.txt}"
+# TERMS_ROOT: the checkout that must ignore the terms file (see REFUSED below).
+TERMS_ROOT="$ROOT"
+if [[ -z "${PRIVATE_TERMS_FILE:-}" && ! -f "$TERMS" ]]; then
+  common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || common=""
+  main_root=""
+  [[ -z "$common" ]] || main_root="$(cd "$common/.." 2>/dev/null && pwd -P)" || main_root=""
+  if [[ -n "$main_root" && -f "$main_root/$TERMS" ]]; then
+    TERMS_ROOT="$main_root"
+    TERMS="$main_root/$TERMS"
+  fi
+fi
 [[ -f "$TERMS" ]] || no_terms "no $TERMS"
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/private-terms.XXXXXX")" || { echo "private-terms: cannot create a temp folder" >&2; exit 1; }
@@ -89,8 +102,8 @@ awk "$LC_AWK"'
 # "git add -A" publishes the whole list.
 tdir="$(cd "$(dirname "$TERMS")" 2>/dev/null && pwd -P)" || tdir=""
 case "$tdir/" in
-  "$ROOT/"*)
-    if ! git check-ignore -q -- "$TERMS" 2>/dev/null; then
+  "$TERMS_ROOT/"*)
+    if ! git -C "$TERMS_ROOT" check-ignore -q -- "$TERMS" 2>/dev/null; then
       echo "private-terms: REFUSED: the terms file is tracked or not ignored by git; untrack it (git rm --cached <file>) and add it to .gitignore first" >&2
       exit 1
     fi ;;

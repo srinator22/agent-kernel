@@ -58,6 +58,19 @@ run ./scripts/tree-id.sh
 assert_eq "edits under .work/ and to CHANGELOG.md keep the id" "$clean" "$OUT"
 git checkout -q -- .work CHANGELOG.md && rm -f .work/done/2026-01-01-x.md
 
+# A path under .work/ that git add refuses (as a log being written there can
+# be) must not stop the id: a nested repository without a commit fails the same
+# way on every platform and for every user. Outside .work/ it is still an error.
+git init -q .work/busy >/dev/null 2>&1
+run ./scripts/tree-id.sh
+assert_eq "a path git cannot add under .work/ does not stop the id" "$clean" "$OUT"
+rm -rf .work/busy
+git init -q src/busy >/dev/null 2>&1
+run ./scripts/tree-id.sh
+assert_rc "a path git cannot add elsewhere fails" 1
+assert_contains "the failure carries git's own reason" "tree-id: git add into the temporary index failed: fatal: "
+rm -rf src/busy
+
 # An ignored file never counts; an untracked one does.
 echo "noise" > ignored.log
 run ./scripts/tree-id.sh
