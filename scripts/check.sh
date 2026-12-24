@@ -300,7 +300,9 @@ gerr() { echo "CHECK FAILED: $*" >&2; gfail=1; }
 # Exemptions: tests/style-exempt.list (one git pathspec per line, "#" comments,
 # blank lines ignored) names vendored or captured third-party files that skip
 # THESE style scans only. A wildcard is refused: name a file, or a folder with
-# a trailing "/". An entry that matches no tracked file is stale and fails. The
+# a trailing "/". An entry that matches no tracked file is stale and fails,
+# except one under docs/library/ in a project that carries no library: it
+# comes with the template and can hide nothing there. The
 # secret scan never reads this list, and a file must never be hidden from the
 # style scans with a .gitattributes -diff, which also hides it from every
 # diff-based secret scan.
@@ -329,6 +331,7 @@ if [[ -f "$style_exempt_list" ]]; then
       continue
     fi
     if [[ -z "$(git ls-files -- ":(literal)$ent")" ]]; then
+      [[ "$norm" == docs/library/* && -z "$(git ls-files -- docs/library)" ]] && continue
       gerr "$style_exempt_list: stale exemption '$ent' matches no tracked file; remove it"
       continue
     fi
