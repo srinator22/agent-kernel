@@ -3,6 +3,12 @@
     "commit": "",
     "pr": ""
   },
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.local)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

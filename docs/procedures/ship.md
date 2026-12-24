@@ -66,7 +66,7 @@ SHA is terminal-success (kernel rule 5).
    `template-vX.Y.Z` tags.
 9. Final handoff format: Outcome / Evidence (commands and terminal results)
    / Artifacts (commit, release, deployment) / Limitations / Next action
-   only if required.
+   only if required. Decisions the owner must make come first.
 
 When checks are slow or costly, see `docs/procedures/ci-cost.md` before
 changing a gate.

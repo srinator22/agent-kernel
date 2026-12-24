@@ -30,7 +30,7 @@ trim = true
 conventional_commits = true
 filter_unconventional = false
 protect_breaking_commits = true
-tag_pattern = "v[0-9].*"
+tag_pattern = "^v[0-9].*"
 sort_commits = "oldest"
 commit_parsers = [
   { message = "^feat", group = "Added" },

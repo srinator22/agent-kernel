@@ -43,6 +43,7 @@ CLAUDE.md                     # exactly one line: @AGENTS.md
 README.md                     # for humans: start, adopt, sync, what the template enforces
 CONTRIBUTING.md               # rules for changing the template itself
 SECURITY.md                   # vulnerability reporting
+REVIEW.md                     # what blocks a merge and what review tools skip
 LICENSE                       # MIT
 BACKLOG.md                    # remaining work, priority, reason (template: empty scaffold)
 BUILD_NOTES.md                # gaps/uncertainties hit while building (create only if needed)
@@ -141,6 +142,8 @@ docs/
     procedures/               # procedures the library skills follow
     tools/                    # generic tools with tests/
     examples/                 # worked examples of library procedures (records only)
+    toolchains/               # checked sets of external tools for an activity
+    mcp/                      # upgraded MCP servers: upstream licence, base commit and changes
   roster/                     # opt-in department agents (ADR 0005; render roles ADR 0007)
     README.md                 # department chart, kind, tier, folder, adoption
     agents/                   # leads (read-only) and specialists, each with a Codex twin
