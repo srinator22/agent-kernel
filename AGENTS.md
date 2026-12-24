@@ -31,6 +31,7 @@ These rules govern process. Project truth lives in the Project decisions section
 - Comments explain why, constraints, or provenance - never what, and never the current task or ticket.
 - Errors are explicit and actionable; malformed input is never silently converted into plausible output.
 - Tests are deterministic: await the actual promises and events, never race real work against a wall-clock timeout. Test contracts and behavior, not incidental internals. Cover empty, malformed, extreme, duplicate, partial, and missing inputs.
+- While working, run the tests for what you changed, once per change; run the full gate once, at the end. Do not repeat a passing check on an unchanged tree or benchmark unasked.
 - Ported or numerical logic gets golden-master tests pinned to validated real numbers with units, source, and documented tolerance. Never change expected values just to match a new implementation.
 - Architectural boundaries are enforced mechanically (lint/import rules wired at start), with dependencies pointing inward and external systems behind adapters.
 - No speculative abstraction: three similar lines beat a premature abstraction. Match the surrounding code's idioms. Typed arrays and minimal allocation in numeric hot loops; measure before optimizing and record before/after evidence.
@@ -49,7 +50,7 @@ These rules govern process. Project truth lives in the Project decisions section
 - Architecture and boundaries -> docs/rules/architecture.md
 - Security, secrets, exposure -> docs/rules/security.md
 - Data classes, provenance, hashing, what enters git -> docs/rules/data-provenance.md
-- Experiments, models, leakage, validation status -> docs/rules/scientific-integrity.md
+- Experiments, models, design-and-analysis loops, leakage, validation status -> docs/rules/scientific-integrity.md
 - Deleting or overwriting anything material -> docs/rules/destructive-actions.md
 - CI permissions, pinning, caching, deploy gating -> docs/rules/ci-baseline.md
 - CI cost, slow or expensive checks, staging, reuse, selection, sharding -> docs/procedures/ci-cost.md

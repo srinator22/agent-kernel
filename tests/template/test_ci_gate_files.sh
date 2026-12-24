@@ -50,5 +50,15 @@ if grep -qxF '    if: ${{ !cancelled() }}' <<< "$ad" && ! grep -q 'needs:' <<< "
 else
   t_bad "adopted-project is conditional; the started copy would go unchecked on some changes"
 fi
+# In a started project the job must still run and pass: a first step reads
+# .start-done and every later named step is skipped on its output.
+first="$(grep -m1 -A6 '^      - name:' <<< "$ad")"
+steps="$(grep -c '^      - name:' <<< "$ad")"
+skips="$(grep -cxF "        if: \${{ steps.started.outputs.skip != 'true' }}" <<< "$ad")"
+if [[ "$first" == *"id: started"*"-f .start-done"* ]] && (( steps >= 3 && skips == steps - 1 )); then
+  t_ok "adopted-project skips its steps in a started project and still succeeds"
+else
+  t_bad "adopted-project would fail in a started project ($steps named steps, $skips skipped on .start-done)"
+fi
 
 t_finish

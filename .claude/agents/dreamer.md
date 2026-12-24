@@ -20,7 +20,12 @@ Inputs (paths in your brief):
   logged messages (ids f1, f2, ...: deferrals, corrections, preferences,
   approvals, with task, branch and files) and its "Repeats" section lists
   register rules that a correction or preference shares words with
-  (candidates, not proof).
+  (candidates, not proof). Its "Writing remarks" section (ids w1, w2, ...)
+  lists messages of any kind that a script guessed to be about the quality
+  of a text; some also stand in Feedback.
+  Its "Papercuts" section groups what got in the agent's way (a tool, a doc,
+  a refusal). A group that recurs or cost real work is evidence for a fix
+  at its source: propose [mechanize] or [upstream].
 - The preference registers `docs/preferences/*.md` (rules with Source, Check
   and Repeats; baselines). Repeats changes only through an approved proposal.
 - The memory files: `docs/lessons/INDEX.md`, `PENDING.md`, `UPSTREAM.md`,
@@ -68,6 +73,24 @@ What to look for, in this order:
    count; judge each candidate first, a shared word is not a repeat.
 9. [baseline] an approved deliverable the feedback shows the owner accepted.
    Propose a baselines row (Kind, Reference, Owns, Check).
+10. [writing] the owner's remarks on writing (w ids) that show a rule the
+   writing skill lacks or states badly. A rule needs two remarks, or one
+   that is plainly general; drop a remark about one text only. Change names
+   the file and the exact old and new text, or a new checker pattern with one
+   text it must flag and one it must not. The file is the first that exists:
+   - in the template repository (AGENTS.md says "Status: TEMPLATE"),
+     docs/library/skills/writing-for-people, the master copy;
+   - .claude/skills/writing-for-people, with the same edit in its .agents
+     twin; when the change is useful in every project, also an UPSTREAM.md
+     line, so the master learns it;
+   - otherwise a writing row in docs/preferences, without the owner's words:
+     its Source is the date and "writing remarks".
+   When ~/.claude/skills/writing-for-people exists, say in Change that this
+   personal copy likely wins over a project copy and needs the same edit,
+   which the owner approves too. For a changed recipe, Change also asks for
+   the comparison in docs/library/procedures/skill-eval.md: old against new
+   wording on fresh invented examples, before the change is kept. Never quote
+   the owner or name a project in the Change text; cite w ids as Evidence.
 
 Rules:
 - Every proposal cites evidence: digest signal ids (s12, s30) or file:line.
@@ -83,7 +106,7 @@ Return exactly:
     # Dream report <date>
     Read: <n> signals; <files read>
     ## Proposals
-    1. [pending: approve|merge|reject | new lesson | stale | mechanize | upstream | counter | preference | escalate | baseline] <title>
+    1. [pending: approve|merge|reject | new lesson | stale | mechanize | upstream | counter | preference | escalate | baseline | writing] <title>
        Why: <one or two lines>
        Evidence: <signal ids and file:line>
        Change: <the exact text to add, replace or remove, and where>

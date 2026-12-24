@@ -24,3 +24,8 @@
   merges: none besides the duplicate above.
   tooling: scripts/lessons.sh archive <Lnnn> <reason> added for lessons whose content lives elsewhere; scripts/start-reset-lessons.sh now writes the lines it drops to .archive/lessons/template-<date>.md.
   steps not run in this pass (scope: lessons only): 3 mutation run, 4 external-call audit, 5 kernel hash and changelog, 5a doc eval, 6 upstream issue.
+2026-12-24 archive: L011 archived to .archive/lessons/L011.md - enforced by tests/template/test_test_files.sh (Recorded: lint)
+2026-12-24 archive: L019 archived to .archive/lessons/L019.md - enforced by scripts/session-context.sh (exported-variable warning)
+2026-12-24 archive: L012 archived to .archive/lessons/L012.md - unused > 45 days
+2026-12-24 archive: L013 archived to .archive/lessons/L013.md - unused > 45 days
+2026-12-24 archive: L016 archived to .archive/lessons/L016.md - unused > 45 days

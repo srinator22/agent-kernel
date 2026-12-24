@@ -84,6 +84,14 @@ assert_contains "the file not on the list still fails the character scan" "$CHAR
 printf 'vendor/\nvendor/gone.txt\n' > tests/style-exempt.list
 run ./scripts/check.sh
 assert_contains "a stale exemption fails" "stale exemption 'vendor/gone.txt'"
+# A project that does not carry the library keeps the template's entries for it.
+printf 'vendor/\ndocs/library/mcp/gone.md\n' > tests/style-exempt.list
+run ./scripts/check.sh
+assert_not_contains "a library entry is not stale without docs/library" "stale exemption"
+mkdir -p docs/library; printf 'x\n' > docs/library/README.md; git add docs/library
+run ./scripts/check.sh
+assert_contains "a library entry is stale once docs/library is tracked" "stale exemption 'docs/library/mcp/gone.md'"
+git rm -r -q -f docs/library
 printf 'vendor/*\n' > tests/style-exempt.list
 run ./scripts/check.sh
 assert_contains "a wildcard entry is refused" "is a wildcard or pathspec magic"

@@ -16,3 +16,9 @@
 - Software verification is not field or regulatory validation. State the
   validation status honestly: built, trained, evaluated, validated,
   deployed, and production-ready are different claims (kernel rule 14).
+- Design is a closed loop: design, analyse, fix what failed, analyse again.
+  A failed check changes the design, never the target, and starts the next
+  round. Stop when every feature has its proof and one complete round on one
+  revision, adversarial review included, finds nothing that must be fixed.
+  Every result names the revision it was run on, and a tool first passes a
+  case with a known answer. Steps: the library procedure `design-loop`.

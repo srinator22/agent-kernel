@@ -1,0 +1,29 @@
+Subject: fix: use only the running KiCad install's Python paths
+
+With two KiCad versions on one Windows computer, the packages of the other
+one came first on sys.path and its _pcbnew shadowed the running one.
+
+Base: cbb59a6203997f5e916be7e0480d63fe5519134a
+---
+diff --git a/python/utils/platform_helper.py b/python/utils/platform_helper.py
+index f233c7db00f3ce9907a1ae9a3d37f46acea8a1e6..d33830e59bea58fff2bce6ac46b34a85579324dd 100644
+--- a/python/utils/platform_helper.py
++++ b/python/utils/platform_helper.py
+@@ -62,7 +62,16 @@ class PlatformHelper:
+             # found here the same as by cli/footprint lookups (#286).
+             from utils.kicad_roots import kicad_install_roots
+ 
+-            for root in kicad_install_roots():
++            roots = kicad_install_roots()
++            # LOCAL PATCH: when running under a KiCad interpreter (or a venv made
++            # from one), use only that install. Otherwise a second, older KiCad
++            # is inserted at sys.path[0] and its _pcbnew shadows the running one.
++            running_root = Path(sys.base_prefix).resolve().parent
++            matching = [r for r in roots if Path(r).resolve() == running_root]
++            if matching:
++                roots = matching
++
++            for root in roots:
+                 # KiCad 10.0+ Windows: bin/Lib/site-packages
+                 path = root / "bin" / "Lib" / "site-packages"
+                 if path.exists():

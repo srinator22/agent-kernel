@@ -4,3 +4,10 @@
 # wildcards. An entry that matches no tracked file fails the check (stale).
 # The secret scan never reads this list. Never hide a file from the style scans
 # with a .gitattributes -diff: that also hides it from diff-based secret scans.
+# Changed copies of MIT upstreams, which keep the upstream's dashes (docs/library/mcp/*/ORIGIN.md, README.md).
+docs/library/mcp/inventor/README.md
+docs/library/mcp/inventor/docs/inventor-api-notes.md
+docs/library/mcp/inventor/llms-install.md
+docs/library/mcp/inventor/skills/inventor-din-parts/SKILL.md
+docs/library/mcp/inventor/skills/inventor-modeling/SKILL.md
+docs/library/mcp/kicad/0002-project-relative-library-paths-and-multi-unit-symbols.patch

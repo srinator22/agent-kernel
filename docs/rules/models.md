@@ -36,5 +36,5 @@ Parity rule:
 Every claim about harness limits (caps, hook support, tool names, settings
 keys) carries `VERIFY <date>`; an unmarked claim is a defect. Maintenance
 re-checks each marker. Tier per role is recorded in `docs/CAPABILITY_MAP.md`.
-Escalate a node one tier after two failures: cheap to standard to strong;
-strong escalates to the advisor.
+After two failures give the node a check it can run, then raise effort one level, then
+escalate one tier: cheap to standard to strong; strong escalates to the advisor.

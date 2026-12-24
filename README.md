@@ -84,6 +84,11 @@ ones you approve become rows in `docs/preferences/`. Git carries them to your
 other computers, and every session start loads them. Rules move to another
 project only when you ask (`scripts/preferences.sh port`).
 
+Your remarks on writing are collected too. If you use the optional writing skill
+(`docs/library/skills/writing-for-people/`), the dream proposes exact changes to
+it, such as a new example or a tighter rule, and nothing changes until you pick
+the number.
+
 ## Reference
 
 <details>
@@ -263,6 +268,10 @@ contract: `docs/procedures/upstream.md`.
   end reads its result, so no turn waits for it); `scripts/session-context.sh`
   loads the mode, the branch, status, recent commits, the live task and the
   preference registers; `scripts/feedback-log.sh` notes each message you send;
+  `scripts/papercut.sh add` lets the agent file the friction it hits (a
+  rejected flag, a silent failure, a doc naming a missing file, a guard
+  refusal) in the local `.work/papercuts/log.jsonl`, which the dream digest
+  groups as evidence, with correct refusals counted apart;
   `scripts/refuse-shell-stdin.sh` refuses `python -` and here-documents;
   `scripts/hooks-dispatch.sh` runs a project's own hooks from `scripts/hooks.d/`;
   `scripts/worker-git-guard.sh` stops the worker agent from committing or pushing.
@@ -315,7 +324,8 @@ quality and safety, production, documentation, video, CG render): read-only
 leads that review and decide, and specialists that each write one folder
 (ADR 0005). Photoreal product stills, animation and product films use the
 render roles with the library `product-render` procedure, skill and tools
-(ADR 0007).
+(ADR 0007). For a physical part, the library `design-loop` skill repeats design,
+analysis and review until a full round finds nothing left to fix.
 
 </details>
 
@@ -375,5 +385,8 @@ MIT, see LICENSE. A project built from this template may relicense itself.
 - The [AGENTS.md](https://agents.md) format carries the rules for every agent (ADR 0001).
 - Dreaming follows Anthropic's agent-memory research, [The components of agent memory](https://www.anthropic.com/engineering/components-of-agent-memory) (ADR 0009).
 - Declared budgets come from Karpathy's [autoresearch](https://github.com/karpathy/autoresearch) and from Claude Code's [dynamic workflows](https://code.claude.com/docs/en/workflows) (ADR 0002).
+- The guides on testing a skill edit and trusting a measurement draw on ideas from [gstack](https://github.com/garrytan/gstack), [pstack](https://github.com/cursor/plugins) and autoresearch; the advice on writing for agents draws on [mattpocock/skills](https://github.com/mattpocock/skills).
+- The testing, review and model-effort advice follows the articles on [claude.dev](https://claude.dev).
+- `docs/library/mcp/` holds changed copies or patches of [KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server) and [inventor-mcp](https://github.com/NeonGlay/inventor-mcp), both MIT.
 - Built for [Claude Code](https://code.claude.com/docs/en/overview) and [Codex](https://github.com/openai/codex).
 - The checks and helper scripts use [git-cliff](https://git-cliff.org), [gitleaks](https://github.com/gitleaks/gitleaks), [ruff](https://docs.astral.sh/ruff/), [uv](https://docs.astral.sh/uv/) and the [GitHub CLI](https://cli.github.com).

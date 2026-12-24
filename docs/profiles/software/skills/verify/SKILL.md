@@ -43,6 +43,13 @@ A `{{` left in an installed copy means start did not finish.
    A FAIL means the change is not done: fix it through
    `docs/procedures/bugfix.md`, then run this skill again.
 
+## Traps
+
+Known traps of this app, one line each: what looked broken or passed wrongly,
+and what to do instead. Add one through `docs/lessons/PENDING.md` (kernel rule 9).
+
+- none recorded yet
+
 ## Report
 
 The claim, the commands run, what was observed (quoted, short), PASS or FAIL,

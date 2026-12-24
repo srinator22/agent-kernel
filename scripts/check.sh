@@ -43,7 +43,7 @@ TREE_LINE=0
 on_exit() {
   local rc=$? tid
   if (( TREE_LINE && rc == 0 && ! QUICK )); then
-    tid="$(bash scripts/tree-id.sh 2>/dev/null)" || tid="N/A - scripts/tree-id.sh failed or is missing"
+    tid="$(bash scripts/tree-id.sh)" || tid="N/A - scripts/tree-id.sh failed or is missing"
     echo "check.sh: verified tree $tid"
   fi
   if (( FAST )); then echo "$FAST_NOTICE (exit $rc)"; fi
@@ -79,8 +79,16 @@ fast_changed() {
 # indirectly cannot be traced), or when every test names it (lib.sh). One
 # reason line per selection goes to stderr ("changed-test", "owner:<path>",
 # "widen:<path>") so a surprising selection can be traced.
+# Exception: a path under .work/ selects nothing. It is task state no test
+# reads, and tests use the same basenames for their own fixture files.
+# Exception: a path tests/template/selftest-inputs.list declares "exists:" is
+# only required to be present, no test reads its content (tests name .work/
+# TASK.md for their own fixture copy), so its basename selects nothing; the
+# reuse key already ignores it, and selecting by name would run heavy tests
+# on every task-state edit. A missing list file changes nothing (select by name).
 fast_select() {
-  local f b t hit nhit all=0 sel=() ntests=0
+  local f b t hit nhit all=0 sel=() ntests=0 line
+  local inputs=tests/template/selftest-inputs.list
   local tests=(tests/template/test_*.sh)
   for t in "${tests[@]}"; do [[ -f "$t" ]] && ntests=$((ntests + 1)); done
   while IFS= read -r f || [[ -n "$f" ]]; do
@@ -92,6 +100,7 @@ fast_select() {
           echo "check --fast: select $f (changed-test)" >&2
         fi
         continue ;;
+      .work/*) echo "check --fast: skip $f (task state under .work/)" >&2; continue ;;
     esac
     case "$f" in
       scripts/*|tests/template/*|.claude/*|.codex/*)
@@ -101,6 +110,18 @@ fast_select() {
           continue
         fi ;;
     esac
+    if [[ -f "$inputs" ]]; then
+      line=""
+      while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%$'\r'}"
+        [[ "$line" == "exists: $f" || "$line" == "exists:$f" ]] && break
+        line=""
+      done < "$inputs"
+      if [[ -n "$line" ]]; then
+        echo "check --fast: skip $f (exists-only: no test reads its content)" >&2
+        continue
+      fi
+    fi
     b="${f##*/}"
     hit=0
     nhit=0
@@ -279,7 +300,9 @@ gerr() { echo "CHECK FAILED: $*" >&2; gfail=1; }
 # Exemptions: tests/style-exempt.list (one git pathspec per line, "#" comments,
 # blank lines ignored) names vendored or captured third-party files that skip
 # THESE style scans only. A wildcard is refused: name a file, or a folder with
-# a trailing "/". An entry that matches no tracked file is stale and fails. The
+# a trailing "/". An entry that matches no tracked file is stale and fails,
+# except one under docs/library/ in a project that carries no library: it
+# comes with the template and can hide nothing there. The
 # secret scan never reads this list, and a file must never be hidden from the
 # style scans with a .gitattributes -diff, which also hides it from every
 # diff-based secret scan.
@@ -308,6 +331,7 @@ if [[ -f "$style_exempt_list" ]]; then
       continue
     fi
     if [[ -z "$(git ls-files -- ":(literal)$ent")" ]]; then
+      [[ "$norm" == docs/library/* && -z "$(git ls-files -- docs/library)" ]] && continue
       gerr "$style_exempt_list: stale exemption '$ent' matches no tracked file; remove it"
       continue
     fi
@@ -590,6 +614,7 @@ if [[ ! -f .start-done ]]; then
     scripts/dream/feedback.py scripts/dream/preferences.py
     docs/preferences/README.md docs/procedures/preferences.md
     tests/template/test_feedback.sh tests/template/test_preferences.sh
+    scripts/papercut.sh scripts/dream/papercut.py tests/template/test_papercut.sh
     tests/template/test_find_python.sh tests/template/test_taste_project.sh
     scripts/doctor.sh tests/template/test_doctor.sh
     .codex/hooks.json scripts/codex-hook.cmd tests/template/test_codex_hooks.sh

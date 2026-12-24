@@ -34,10 +34,53 @@ mkdir -p .work
 echo "# Task: {{title}}" > .work/TASK.md
 run bash scripts/session-context.sh
 assert_not_contains "a pristine TASK.md is not printed" "In-progress task state"
+# The unfilled record on a branch with commits of its own: warned about, measured
+# against origin/HEAD when it is set and against main when it is not.
+UNFILLED="WARNING: .work/TASK.md is still the unfilled template"
+git branch -f main task/demo~12
+run bash scripts/session-context.sh
+assert_rc "an unfilled record on a branch with commits exits 0" 0
+assert_contains "an unfilled record on a branch with commits is warned about" "$UNFILLED, but branch task/demo has 12 commit(s)"
+git update-ref refs/remotes/origin/trunk HEAD
+git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+run bash scripts/session-context.sh
+assert_not_contains "no commits against origin/HEAD: no warning" "$UNFILLED"
+git update-ref refs/remotes/origin/task/demo main
+git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/task/demo
+run bash scripts/session-context.sh
+assert_not_contains "the default branch itself is not warned about" "$UNFILLED"
+git symbolic-ref -d refs/remotes/origin/HEAD
 printf '# Task: demo\nMode: standard\n' > .work/TASK.md
 run bash scripts/session-context.sh
 assert_contains "a live TASK.md is printed" "In-progress task state"
 assert_contains "its content follows" "# Task: demo"
+assert_not_contains "a filled record is not warned about" "$UNFILLED"
+# A record over 12000 bytes is cut to what a session needs to go on.
+long="$(printf '%0600d' 0)"
+{
+  printf '# Task: big\nUnattended: yes - run tests; report: r.md\n<!-- NOISE\nNOISE -->\n\n## Goal\nThe goal line.\n\n## Non-goals\n- NOISE\n'
+  printf '\n## Assumptions\n- [confirmed] NOISE\n- [open] open question\n\n## Acceptance criteria\n- [x] NOISE\n- [ ] first criterion\n  wrapped tail\n- [ ] %s\n- [ ] last criterion\n' "$long"
+  printf '\n## Plan\n| node | depends on | owner files | worker tier | status |\n|---|---|---|---|---|\n| N1 | - | NOISE | cheap | done |\n| N2 | - | %s | cheap | blocked |\n' "$long"
+  printf '\n## Plan verdict\nNOISE\n\n## Progress log\n'
+  for i in $(seq -w 1 40); do printf -- '- entry %s %s\r\n' "$i" "$long"; done
+  printf '\n## Review verdict\n<!-- NOISE -->\nPASS round 1\nNOISE\n\n## Retro\nNOISE\n'
+} > .work/TASK.md
+run bash scripts/session-context.sh
+assert_rc "a large record exits 0" 0
+for want in "# Task: big" "The goal line." "- [open] open question" "- [ ] first criterion wrapped tail" "- [ ] last criterion" "| blocked |" "PASS round 1" "- entry 31" "- entry 40" "UNATTENDED RUN: yes - run tests; report: r.md"; do
+  assert_contains "a large record keeps: $want" "$want"
+done
+assert_not_contains "a large record drops settled and unlisted parts" "NOISE"
+assert_not_contains "a large record drops all but the last 10 progress lines" "- entry 30"
+assert_eq "a large record: one line names the file and the bytes left out" 1 "$(grep -cE '\.work/TASK\.md: [0-9]+ of [0-9]+ bytes left out' <<< "$OUT")"
+assert_eq "a large record: no line is over 400 bytes" 0 "$(LC_ALL=C awk 'length($0) > 400' <<< "$OUT" | wc -l | tr -d ' ')"
+# Many open criteria: the total stays bounded, the cut is said, progress stays.
+{ printf '# Task: huge\n\n## Acceptance criteria\n'; for i in $(seq 1 90); do echo "- [ ] c$i $long"; done; printf '\n## Progress log\n- newest entry\n'; } > .work/TASK.md
+run bash scripts/session-context.sh
+assert_contains "a huge record still prints the latest progress" "- newest entry"
+assert_contains "a huge record says how many lines a section lost" "more in this section"
+size="$(sed -n '/In-progress task state/,/bytes left out/p' <<< "$OUT" | LC_ALL=C wc -c | tr -d ' ')"
+if (( size > 8000 && size <= 12000 )); then t_ok "a huge record prints at most 12000 bytes ($size)"; else t_bad "a huge record prints at most 12000 bytes ($size)"; fi
 assert_not_contains "no Unattended line without the field" "UNATTENDED RUN"
 printf '# Task: demo\nMode: standard\nUnattended: yes - run tests, edit owned files; report: .work/done/night.md\n' > .work/TASK.md
 run bash scripts/session-context.sh
@@ -442,6 +485,17 @@ printf '%s
 run bash scripts/session-context.sh
 assert_not_contains "a CRLF log is read" "Maintenance:"
 unset LESSONS_TODAY
+
+# Papercuts: one line naming the command, only while scripts/papercut.sh exists.
+make_fixture
+cp_script session-context.sh
+run bash scripts/session-context.sh
+assert_not_contains "no papercut script: no line" "papercut"
+cp_script papercut.sh
+run bash scripts/session-context.sh
+assert_rc "with the papercut script: exits 0" 0
+assert_contains "with the papercut script: the command is named" "[session-context] Papercuts: a tool, doc or guard got in your way? File it at once: bash scripts/papercut.sh add"
+assert_eq "and it is one line" 1 "$(printf '%s\n' "$OUT" | grep -c 'Papercuts:')"
 t_cleanup
 
 t_finish

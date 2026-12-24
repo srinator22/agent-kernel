@@ -236,6 +236,26 @@ assert_contains "history names an annotated tag by its message" "tag v1 (term 1)
 assert_contains "a tag name holding a term is masked" "tag ***-tag (term 2)"
 no_term "a tag match"
 
+# A linked worktree has no .work/private-terms.txt of its own: the main
+# checkout's list is used, unless PRIVATE_TERMS_FILE names another one.
+git worktree add -q "$FIX/wt" -b wt "$MAIN" >/dev/null 2>&1
+mkdir -p wt/docs && echo "by Zelda Quixote" > wt/docs/w.md && git -C wt add docs/w.md
+run wt/scripts/private-terms.sh check
+assert_rc "a linked worktree is scanned with the main checkout's terms" 1
+assert_contains "the worktree's staged file is named" "docs/w.md: 1 line(s) (term 1)"
+no_term "a linked worktree match"
+PRIVATE_TERMS_FILE=.work/none.txt run wt/scripts/private-terms.sh check
+assert_contains "a named terms file gets no fallback" "no .work/none.txt; nothing to check"
+mv .gitignore .gitignore.off
+run wt/scripts/private-terms.sh check
+assert_contains "the main checkout's list must be ignored there" "REFUSED"
+mv .gitignore.off .gitignore
+rm .work/private-terms.txt
+run wt/scripts/private-terms.sh check
+assert_contains "no list in either checkout: nothing to check" "no .work/private-terms.txt; nothing to check"
+printf 'Zelda Quixote\nZelda-Quixote\n' > .work/private-terms.txt
+git worktree remove --force wt && git branch -q -D wt
+
 # A3/A4 ref names: a local branch is found by check and by history, masked.
 git branch Zelda-Quixote-wip
 run ./scripts/private-terms.sh check

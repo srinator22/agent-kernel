@@ -1,0 +1,489 @@
+Subject: fix: project-relative library paths and multi-unit symbols
+
+register_symbol_library and register_footprint_library wrote absolute paths
+into a project's library tables, so a moved or cloned project lost its
+libraries. Project scope now writes ${KIPRJMOD}/...; global scope, another
+drive and paths that already use a variable are unchanged. A library is
+found as already registered in either form.
+
+create_symbol put every pin in unit 1. A pin may now name its unit; the body
+graphics stay common to all units, and output without units is unchanged.
+
+Base: cbb59a6203997f5e916be7e0480d63fe5519134a
+---
+diff --git a/python/commands/footprint.py b/python/commands/footprint.py
+index ba7cfe2730f69c9b6a2f7b2f48e3d1bb4549a22d..d13647b75e22b863024d28b53eb526640c710372 100644
+--- a/python/commands/footprint.py
++++ b/python/commands/footprint.py
+@@ -15,7 +15,12 @@ import shutil
+ from pathlib import Path
+ from typing import Any, Dict, List, Optional
+ 
+-from commands.library_tables import global_table_path, no_global_table_message
++from commands.library_tables import (
++    global_table_path,
++    library_uris,
++    no_global_table_message,
++    table_holds,
++)
+ from utils.sexpr_format import escape_sexpr_string
+ 
+ logger = logging.getLogger("kicad_interface")
+@@ -573,7 +578,6 @@ class FootprintCreator:
+             pretty = pretty.with_suffix(".pretty")
+ 
+         name = library_name or pretty.stem
+-        uri = str(pretty).replace("\\", "/")  # KiCAD prefers forward slashes
+ 
+         # Resolve fp-lib-table path
+         if scope == "project":
+@@ -584,6 +588,7 @@ class FootprintCreator:
+                 # Default: same directory as the .pretty library
+                 table_dir = pretty.parent
+             table_path = table_dir / "fp-lib-table"
++            uris = library_uris(pretty, table_dir)
+         else:  # global
+             # The newest KiCad's own table (#425): only 9.0 used to be searched,
+             # and with none there a 9.0 table was created, which KiCad 10 never
+@@ -599,6 +604,8 @@ class FootprintCreator:
+                     ),
+                 }
+             table_path = global_table
++            uris = library_uris(pretty, None)
++        uri = uris[0]
+ 
+         # Read existing table or start fresh
+         if table_path.exists():
+@@ -607,7 +614,7 @@ class FootprintCreator:
+             content = "(fp_lib_table\n  (version 7)\n)\n"
+ 
+         # Check if already registered (by name OR by uri)
+-        if f'(name "{name}")' in content or uri in content:
++        if table_holds(content, name, uris):
+             return {
+                 "success": True,
+                 "already_registered": True,
+diff --git a/python/commands/library_tables.py b/python/commands/library_tables.py
+index cd4c724cc7fa13de5ce5d30528ee0f3f9b77cb4f..19b91e10597099474560f8b5dae8438090008b8f 100644
+--- a/python/commands/library_tables.py
++++ b/python/commands/library_tables.py
+@@ -111,6 +111,30 @@ def no_global_table_message(table_type: str, remedy: str) -> str:
+     )
+ 
+ 
++def library_uris(library: Path, table_dir: Optional[Path]) -> List[str]:
++    """The ways a table may name a library, best first.
++
++    A project table (table_dir given) names it relative to the project, so the
++    project folder can be moved or cloned. A global table, another drive and a
++    path that already uses a variable keep the path as given.
++    """
++    given = str(library).replace("\\", "/")
++    if table_dir is None or "${" in given:
++        return [given]
++    absolute = os.path.abspath(library)
++    try:
++        relative = os.path.relpath(absolute, os.path.abspath(table_dir)).replace("\\", "/")
++    except ValueError:  # another drive
++        return [given]
++    return [f"${{KIPRJMOD}}/{relative}", absolute.replace("\\", "/"), given]
++
++
++def table_holds(content: str, name: str, uris: List[str]) -> bool:
++    """True when the table already has the nickname, or the library in any of these forms."""
++    held = {unescape_sexpr_string(u) for u in re.findall(r'\(uri\s+"((?:[^"\\]|\\.)*)"', content)}
++    return f'(name "{name}")' in content or not held.isdisjoint(uris)
++
++
+ def _backup(path: Path) -> Optional[str]:
+     """Copy the table into a sibling ``.mcp-backups/`` before it is rewritten.
+ 
+diff --git a/python/commands/symbol_creator.py b/python/commands/symbol_creator.py
+index b91ed068967ccc30752deef82d874709b51967d5..2cf0dc147a8e33964c8e688fd1220a7b9e6b0cad 100644
+--- a/python/commands/symbol_creator.py
++++ b/python/commands/symbol_creator.py
+@@ -8,7 +8,7 @@ KiCAD 9 .kicad_sym format:
+   - Library file starts with (kicad_symbol_lib (version 20241209) ...)
+   - Each symbol has a parent block with properties + two sub-symbols:
+       SymbolName_0_1  → body graphics (rectangle, polyline, circle, arc)
+-      SymbolName_1_1  → pins
++      SymbolName_1_1  → pins (SymbolName_2_1 and up: pins of further units)
+   - All coordinates in mm, 2.54mm grid typical for schematic symbols
+ """
+ 
+@@ -17,7 +17,12 @@ import re
+ from pathlib import Path
+ from typing import Any, Dict, List, Optional
+ 
+-from commands.library_tables import global_table_path, no_global_table_message
++from commands.library_tables import (
++    global_table_path,
++    library_uris,
++    no_global_table_message,
++    table_holds,
++)
+ from utils.sexpr_format import escape_sexpr_string
+ 
+ logger = logging.getLogger("kicad_interface")
+@@ -141,6 +146,8 @@ class SymbolCreator:
+               length   (float) – pin length in mm (default 2.54)
+               shape    (str)   – graphic shape: line|inverted|clock|...
+                                   (default "line")
++              unit     (int)   – unit of a multi-unit symbol the pin belongs
++                                  to, from 1 (default 1)
+         rectangles : list of dicts or None
+             Body rectangles: {"x1","y1","x2","y2", "width"(opt), "fill"(opt)}
+             fill: "none"|"outline"|"background" (default "background")
+@@ -153,6 +160,14 @@ class SymbolCreator:
+         -------
+         dict with "success", "library_path", "symbol_name", "pin_count"
+         """
++        for pin in pins or []:
++            unit = pin.get("unit", 1)
++            if type(unit) is not int or unit < 1:
++                return {
++                    "success": False,
++                    "error": f"pin {pin.get('number')}: unit must be a whole number from 1, not {unit!r}",
++                }
++
+         lib_path = Path(library_path)
+         if lib_path.suffix.lower() != ".kicad_sym":
+             lib_path = lib_path.with_suffix(".kicad_sym")
+@@ -283,7 +298,6 @@ class SymbolCreator:
+         """
+         sym_path = Path(library_path)
+         name = library_name or sym_path.stem
+-        uri = str(sym_path).replace("\\", "/")
+ 
+         if scope == "project":
+             if project_path:
+@@ -292,6 +306,7 @@ class SymbolCreator:
+             else:
+                 table_dir = sym_path.parent
+             table_path = table_dir / "sym-lib-table"
++            uris = library_uris(sym_path, table_dir)
+         else:
+             # The newest KiCad's own table (#425): only 9.0 used to be searched,
+             # and with none there a 9.0 table was created, which KiCad 10 never
+@@ -307,13 +322,15 @@ class SymbolCreator:
+                     ),
+                 }
+             table_path = global_table
++            uris = library_uris(sym_path, None)
++        uri = uris[0]
+ 
+         if table_path.exists():
+             content = table_path.read_text(encoding="utf-8")
+         else:
+             content = "(sym_lib_table\n  (version 7)\n)\n"
+ 
+-        if f'(name "{name}")' in content or uri in content:
++        if table_holds(content, name, uris):
+             return {
+                 "success": True,
+                 "already_registered": True,
+@@ -390,11 +407,13 @@ class SymbolCreator:
+             lines.extend(_polyline_lines(pl))
+         lines.append(f"    )")
+ 
+-        # Sub-symbol _1_1: pins
+-        lines.append(f'    (symbol "{name}_1_1"')
+-        for pin in pins:
+-            lines.extend(_pin_lines(pin))
+-        lines.append(f"    )")
++        # Sub-symbols _<unit>_1: pins. Unit 0 above is common to all of them.
++        for unit in range(1, max((pin.get("unit", 1) for pin in pins), default=1) + 1):
++            lines.append(f'    (symbol "{name}_{unit}_1"')
++            for pin in pins:
++                if pin.get("unit", 1) == unit:
++                    lines.extend(_pin_lines(pin))
++            lines.append(f"    )")
+ 
+         lines.append(f"  )")
+         return "\n".join(lines)
+diff --git a/src/tools/symbol-creator.ts b/src/tools/symbol-creator.ts
+index 0dfc2224476a1c316db3ad204602fcc6b042f5a9..8c0d986ccd5d02f18b2fda3defb1985c1a286599 100644
+--- a/src/tools/symbol-creator.ts
++++ b/src/tools/symbol-creator.ts
+@@ -41,6 +41,12 @@ const PinSchema = z.object({
+     })
+     .describe("Pin endpoint position (where the wire connects)"),
+   length: z.number().optional().describe("Pin length in mm (default 2.54)"),
++  unit: z
++    .number()
++    .int()
++    .min(1)
++    .optional()
++    .describe("Unit of a multi-unit symbol this pin belongs to (default 1)"),
+   shape: z
+     .enum([
+       "line",
+diff --git a/tests/fixtures/create_symbol_single_unit.kicad_sym b/tests/fixtures/create_symbol_single_unit.kicad_sym
+new file mode 100644
+index 0000000000000000000000000000000000000000..85a4eb9f79de9e8d8602aa3ddd78b28af0028e09
+--- /dev/null
++++ b/tests/fixtures/create_symbol_single_unit.kicad_sym
+@@ -0,0 +1,73 @@
++(kicad_symbol_lib
++  (version 20241209)
++  (generator "kicad-mcp")
++  (generator_version "9.0")
++  (symbol "AMP"
++    (exclude_from_sim no)
++    (in_bom yes)
++    (on_board yes)
++    (property "Reference" "U"
++      (at 2.54 0 0)
++      (effects
++        (font (size 1.27 1.27))
++      )
++    )
++    (property "Value" "AMP"
++      (at 0 -2.54 0)
++      (effects
++        (font (size 1.27 1.27))
++      )
++    )
++    (property "Footprint" ""
++      (at 0 -5.08 0)
++      (effects
++        (font (size 1.27 1.27))
++      )
++      (hide yes)
++    )
++    (property "Datasheet" "~"
++      (at 0 -7.62 0)
++      (effects
++        (font (size 1.27 1.27))
++      )
++      (hide yes)
++    )
++    (property "Description" "An amplifier"
++      (at 0 -10.16 0)
++      (effects
++        (font (size 1.27 1.27))
++      )
++      (hide yes)
++    )
++    (symbol "AMP_0_1"
++      (rectangle
++        (start -5.08 5.08)
++        (end 5.08 -5.08)
++        (stroke (width 0.254) (type default))
++        (fill (type background))
++      )
++    )
++    (symbol "AMP_1_1"
++      (pin power_in line
++        (at -7.62 2.54 0)
++        (length 2.54)
++        (name "VDD"
++          (effects (font (size 1.27 1.27)))
++        )
++        (number "1"
++          (effects (font (size 1.27 1.27)))
++        )
++      )
++      (pin output line
++        (at 7.62 2.54 180)
++        (length 5.08)
++        (name "OUT"
++          (effects (font (size 1.27 1.27)))
++        )
++        (number "2"
++          (effects (font (size 1.27 1.27)))
++        )
++      )
++    )
++  )
++)
+diff --git a/tests/test_create_symbol_units.py b/tests/test_create_symbol_units.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..43771347d7d8292eae4114f12c69cfe2cd4ad93c
+--- /dev/null
++++ b/tests/test_create_symbol_units.py
+@@ -0,0 +1,87 @@
++"""create_symbol puts each pin in the unit it names."""
++
++import re
++import sys
++from pathlib import Path
++
++import pytest
++
++sys.path.insert(0, str(Path(__file__).parent.parent / "python"))
++
++from commands.symbol_creator import SymbolCreator
++
++BODY = [{"x1": -5.08, "y1": 5.08, "x2": 5.08, "y2": -5.08}]
++
++
++def pin(number, name="A", kind="input", **more):
++    return {
++        "name": name,
++        "number": number,
++        "type": kind,
++        "at": {"x": -7.62, "y": 0, "angle": 0},
++        **more,
++    }
++
++
++def pins_by_unit(path: Path, name: str):
++    text = path.read_text(encoding="utf-8")
++    found = {}
++    for block in re.split(r'(?=\(symbol ")', text):
++        head = re.match(rf'\(symbol "{name}_(\d+)_(\d+)"', block)
++        if head:
++            found[f"{head[1]}_{head[2]}"] = re.findall(r'\(number "([^"]+)"', block)
++    return found
++
++
++def test_pins_go_to_their_unit(tmp_path):
++    path = tmp_path / "a.kicad_sym"
++    result = SymbolCreator().create_symbol(
++        str(path),
++        "DUAL",
++        pins=[pin("1", unit=1), pin("7", unit=2), pin("8", kind="power_in", unit=3)],
++        rectangles=BODY,
++    )
++    assert result["success"]
++    assert pins_by_unit(path, "DUAL") == {"0_1": [], "1_1": ["1"], "2_1": ["7"], "3_1": ["8"]}
++
++
++def test_a_pin_without_unit_goes_to_unit_1(tmp_path):
++    path = tmp_path / "a.kicad_sym"
++    SymbolCreator().create_symbol(str(path), "DUAL", pins=[pin("1"), pin("7", unit=2)])
++    assert pins_by_unit(path, "DUAL") == {"0_1": [], "1_1": ["1"], "2_1": ["7"]}
++
++
++def test_pins_without_unit_are_unchanged(tmp_path):
++    path = tmp_path / "a.kicad_sym"
++    SymbolCreator().create_symbol(
++        library_path=str(path),
++        name="AMP",
++        description="An amplifier",
++        pins=[
++            {
++                "name": "VDD",
++                "number": "1",
++                "type": "power_in",
++                "at": {"x": -7.62, "y": 2.54, "angle": 0},
++            },
++            {
++                "name": "OUT",
++                "number": "2",
++                "type": "output",
++                "at": {"x": 7.62, "y": 2.54, "angle": 180},
++                "length": 5.08,
++            },
++        ],
++        rectangles=BODY,
++    )
++    golden = Path(__file__).parent / "fixtures" / "create_symbol_single_unit.kicad_sym"
++    assert path.read_text(encoding="utf-8") == golden.read_text(encoding="utf-8")
++
++
++@pytest.mark.parametrize("unit", [0, -1, 1.5, "two", True])
++def test_a_unit_that_is_not_a_positive_integer_is_refused(tmp_path, unit):
++    path = tmp_path / "a.kicad_sym"
++    result = SymbolCreator().create_symbol(str(path), "BAD", pins=[pin("4", unit=unit)])
++    assert not result["success"]
++    assert "pin 4" in str(result)
++    assert not path.exists()
+diff --git a/tests/test_project_relative_library_uri.py b/tests/test_project_relative_library_uri.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4eee7fa72deb440e54a1f1cc385bcf5eda64fb8a
+--- /dev/null
++++ b/tests/test_project_relative_library_uri.py
+@@ -0,0 +1,91 @@
++"""Project libraries are registered relative to the project, so the project can move."""
++
++import re
++import sys
++from pathlib import Path
++
++import pytest
++
++sys.path.insert(0, str(Path(__file__).parent.parent / "python"))
++
++import commands.symbol_creator as symbol_creator
++from commands.footprint import FootprintCreator
++from commands.symbol_creator import SymbolCreator
++
++
++def uris(table: Path):
++    return re.findall(r'\(uri "([^"]*)"\)', table.read_text(encoding="utf-8"))
++
++
++@pytest.fixture
++def project(tmp_path):
++    folder = tmp_path / "board"
++    folder.mkdir()
++    (folder / "board.kicad_pro").write_text("{}", encoding="utf-8")
++    return folder
++
++
++def register(library: Path, project: Path, **more):
++    return SymbolCreator().register_symbol_library(str(library), project_path=str(project), **more)
++
++
++def test_library_beside_the_project_is_relative(project):
++    result = register(project / "lib" / "a.kicad_sym", project)
++    assert result["uri"] == "${KIPRJMOD}/lib/a.kicad_sym"
++    assert uris(project / "sym-lib-table") == ["${KIPRJMOD}/lib/a.kicad_sym"]
++
++
++def test_project_file_path_gives_the_same(project):
++    result = register(project / "lib" / "a.kicad_sym", project / "board.kicad_pro")
++    assert result["uri"] == "${KIPRJMOD}/lib/a.kicad_sym"
++
++
++def test_library_in_a_sibling_folder_is_relative(project, tmp_path):
++    result = register(tmp_path / "library" / "a.kicad_sym", project)
++    assert result["uri"] == "${KIPRJMOD}/../library/a.kicad_sym"
++
++
++def test_global_scope_stays_absolute(project, tmp_path, monkeypatch):
++    table = tmp_path / "sym-lib-table"
++    monkeypatch.setattr(symbol_creator, "global_table_path", lambda kind: table)
++    library = project / "lib" / "a.kicad_sym"
++    register(library, project, scope="global")
++    assert uris(table) == [str(library).replace("\\", "/")]
++
++
++def test_footprint_library_is_relative_too(project):
++    result = FootprintCreator().register_footprint_library(
++        str(project / "lib" / "b.pretty"), project_path=str(project)
++    )
++    assert result["uri"] == "${KIPRJMOD}/lib/b.pretty"
++    assert uris(project / "fp-lib-table") == ["${KIPRJMOD}/lib/b.pretty"]
++
++
++def test_a_path_that_already_uses_a_variable_is_kept(project):
++    result = register(Path("${MY_LIBS}/a.kicad_sym"), project)
++    assert result["uri"] == "${MY_LIBS}/a.kicad_sym"
++
++
++@pytest.mark.skipif(sys.platform != "win32", reason="drives exist on Windows only")
++def test_another_drive_stays_absolute(project):
++    other = "Q:/libs/a.kicad_sym"
++    assert register(Path(other), project)["uri"] == other
++
++
++def test_already_registered_is_found_by_either_form(project):
++    library = project / "lib" / "a.kicad_sym"
++    absolute = str(library).replace("\\", "/")
++    for form in (absolute, "${KIPRJMOD}/lib/a.kicad_sym"):
++        (project / "sym-lib-table").write_text(
++            f'(sym_lib_table\n  (version 7)\n  (lib (name "old")(type "KiCad")(uri "{form}")(options "")(descr ""))\n)\n',
++            encoding="utf-8",
++        )
++        assert register(library, project, library_name="new")["already_registered"]
++        assert uris(project / "sym-lib-table") == [form]
++
++
++def test_a_longer_path_is_not_taken_for_the_same_library(project):
++    register(project / "lib" / "a.kicad_sym", project, library_name="first")
++    result = register(project / "a.kicad_sym", project, library_name="second")
++    assert not result["already_registered"]
++    assert len(uris(project / "sym-lib-table")) == 2

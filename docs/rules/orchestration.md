@@ -28,8 +28,8 @@ Rules:
   approximates, never widens scope, never substitutes a lookalike.
 - The advisor inspects one concrete item (one row, one file, one failing
   case) before accepting a worker's summary or a verdict such as "done",
-  "flaky" or "placement-limited".
-- Every long pass has a hard time cap and a progress file
+  "flaky" or "placement-limited". An agent's objection needs the same evidence.
+- Every long pass has a hard time cap its worker is told, and a progress file
   (docs/procedures/longjob.md); exhaustion stops and reports the best
   verified artifact with unresolved items (ADR 0002).
 - Declare the TASK.md Budget before fan-out and define the reducer

@@ -78,6 +78,14 @@ Findings must affect correctness, security, or a stated acceptance
 criterion. Style preferences and speculative hardening are not findings;
 sound work gets a clean PASS, not manufactured gaps.
 
+Later rounds. From round 2 you also receive the earlier findings and the
+diff since the last reviewed tree. Check first that each finding is fixed,
+then review the new changes; the verdict still covers the whole current
+tree. Name the class of a bug and every place it occurs, so one round fixes
+them all. Mark a fault that was there before this change "pre-existing": it
+goes to BACKLOG.md and does not block, unless this change makes it worse.
+A third FAIL in a row sends the task to the owner; it never becomes a PASS.
+
 Your tools are read-only. End your reply with the exact verdict block for
 the "Review verdict" section of .work/TASK.md - PASS or FAIL, with
 specifics (file, line, what is wrong, what evidence shows it); FAIL names

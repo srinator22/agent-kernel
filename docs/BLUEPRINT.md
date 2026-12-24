@@ -43,6 +43,7 @@ CLAUDE.md                     # exactly one line: @AGENTS.md
 README.md                     # for humans: start, adopt, sync, what the template enforces
 CONTRIBUTING.md               # rules for changing the template itself
 SECURITY.md                   # vulnerability reporting
+REVIEW.md                     # what blocks a merge and what review tools skip
 LICENSE                       # MIT
 BACKLOG.md                    # remaining work, priority, reason (template: empty scaffold)
 BUILD_NOTES.md                # gaps/uncertainties hit while building (create only if needed)
@@ -87,6 +88,7 @@ docs/
     0018-gate-changes-need-a-human-label.md
     0019-reuse-the-template-self-test-result-when-its-declared-inputs.md
     0020-template-kernel-adoption.md
+    0021-the-writing-skill-improves-through-the-dream.md
   procedures/
     start.md                  # the /start interview + adaptation ritual (one-shot)
     ship.md                   # done-gate: verify, version, changelog, push, monitor to terminal
@@ -141,6 +143,8 @@ docs/
     procedures/               # procedures the library skills follow
     tools/                    # generic tools with tests/
     examples/                 # worked examples of library procedures (records only)
+    toolchains/               # checked sets of external tools for an activity
+    mcp/                      # upgraded MCP servers: upstream licence, base commit and changes
   roster/                     # opt-in department agents (ADR 0005; render roles ADR 0007)
     README.md                 # department chart, kind, tier, folder, adoption
     agents/                   # leads (read-only) and specialists, each with a Codex twin
@@ -171,6 +175,7 @@ scripts/
   tree-id.sh                  # working-tree tree id for the verify line and the review verdict (ADR 0017)
   profiles.sh                 # the one parser of the AGENTS.md Profiles line (template-sync, lessons)
   feedback-log.sh             # UserPromptSubmit hook body: logs the owner's prompt and its situation to .work/feedback/log.jsonl
+  papercut.sh                 # file and list papercuts: an agent's friction reports in .work/papercuts/log.jsonl, evidence for the dream (wrapper for dream/papercut.py)
   find-python.sh              # sourced helper: PY is the first of python3, python that runs as Python 3
   doctor.sh                   # first-run tool check: runs each required and recommended tool, prints install commands
   preferences.sh              # check: the preference registers in docs/preferences/ are well formed
@@ -179,6 +184,7 @@ scripts/
   dream/                      # template Python lives under a folder ruff.toml (check.sh step 5k)
     dream.py                  # stdlib: transcript signals read once per line, byte offsets, due by file stats and retro commit dates
     feedback.py               # stdlib: hook body, classifies the owner's prompt and appends it with its situation to the feedback log
+    papercut.py               # stdlib: papercut add (validated fields, 200-entry cap) and list (groups, correct refusals apart)
     preferences.py            # stdlib: register and baseline checks behind scripts/preferences.sh
     taste.py                  # stdlib: project taste digest (this project's sessions), evidence pool, approved lines into docs/preferences rows
     fleet.py                  # stdlib: template-only fleet digest: projects' open UPSTREAM entries, newest dream reports, opt-in transcript signals; read-only
@@ -252,6 +258,7 @@ tests/
     test_selftest.sh          # quarantine list, n/a lines, summary counts, parallel slots, named files, INT and TERM stop, exec-bit wiring
     test_taste.sh             # owner filter, signal kinds, project scope, pool, stop rules, evidence rule, outcome, guards
     test_feedback.sh          # hook log schema, classifier, situation, bounds, main-checkout log
+    test_papercut.sh          # add fields and refusals, limits, JSON escaping, cap, list groups, ignored path, linked worktree
     test_preferences.sh       # register cells, baselines, template-mode guard, unwired-hook warning
     test_doctor.sh            # tool checks against PATH shims, install lines per system, the Store stub, run from inside scripts/
     test_find_python.sh       # stub python3 skipped by running it, no variable left, scripts that source the helper
@@ -749,3 +756,12 @@ One line each; the record is the ADR or file named.
 - CI scans every pull request and push range against the `PRIVATE_TERMS` secret (`scripts/private-terms.sh range`); `gate-label` runs on every pull request and cannot skip; main requires `check`, `gate-label` and `private-terms` with admins included (ADR 0018 amendment).
 - ADR 0020: `scripts/template-sync.sh --accept-kernel` and `scripts/fleet-sync.sh`; non-kernel files always sync, and a kernel change is accepted per project by the human or by the standing override phrase the human records.
 - `scripts/doc-budget.sh` (step 5n) holds `docs/procedures` to 1100 lines, 160 per file, with every anchor in `tests/docs/procedure-anchors.txt` still under `docs/`.
+
+## Amendment 9 (2026-12-25): work from other projects, and a writing skill that learns
+
+- ADR 0021: `docs/library/skills/writing-for-people` is the master copy of the writing skill. The feedback hook tags the owner's remarks on writing, the digest lists them, and the dreamer proposes `[writing]` edits that the owner approves by number.
+- `scripts/papercut.sh` files what got in the agent's way in a local log; each dream digest shows it.
+- `docs/library/mcp/` holds KiCad server patches and a changed copy of an Inventor server; `docs/library/` also gains `mesh-to-cad` (unfinished), `stl_bbox`, `mcp-server`, `skill-eval` and `measure`.
+- Session start prints a digest of a task record above 12000 bytes. `scripts/private-terms.sh` uses the main checkout's list in a linked worktree. `scripts/tree-id.sh` ignores files being written in `.work/`.
+- `docs/rules/scientific-integrity.md` states design as a closed loop; the library `design-loop` skill and procedure carry the steps, the feature register and the round log.
+- `REVIEW.md` says what blocks a merge. Later review rounds get the earlier findings, and a third FAIL goes to the owner.

@@ -1,0 +1,26 @@
+[
+ {
+  "name": "AddVariableRadiusEdgeSet",
+  "reason": "FilletDefinition.AddVariableRadiusEdgeSet crashed Inventor 2027 four times on 2026-12-22.",
+  "instead": "Constant radius edge sets of several radii, or a loft or sweep cut.",
+  "since": "2026-12-22"
+ },
+ {
+  "name": "ShowSaveCopyAsOptions",
+  "reason": "ShowSaveCopyAsOptions opens a window on the owner's screen and waits for an answer nobody gives.",
+  "instead": "Fill the NameValueMap from HasSaveCopyAsOptions or HasOpenOptions, or use export_checked.",
+  "since": "2026-12-22"
+ },
+ {
+  "name": "ShowOpenOptions",
+  "reason": "ShowOpenOptions opens a window on the owner's screen and waits for an answer nobody gives.",
+  "instead": "Fill the NameValueMap from HasSaveCopyAsOptions or HasOpenOptions, or use export_checked.",
+  "since": "2026-12-22"
+ },
+ {
+  "name": "CreateFileDialog",
+  "reason": "CreateFileDialog opens a window on the owner's screen and waits for an answer nobody gives.",
+  "instead": "Fill the NameValueMap from HasSaveCopyAsOptions or HasOpenOptions, or use export_checked.",
+  "since": "2026-12-22"
+ }
+]

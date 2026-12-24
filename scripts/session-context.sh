@@ -63,9 +63,126 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   fi
 fi
 
+# Work on a branch with no task record leaves the next session without the goal
+# and the criteria. Local refs only: this hook must not wait on the network.
+unfilled_task_block() {
+  local base="" branch ref n
+  [[ -f .work/TASK.md ]] && grep -q '{{title}}' .work/TASK.md || return 0
+  branch="$(git symbolic-ref -q --short HEAD 2>/dev/null)" || return 0
+  for ref in "$(git symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null || true)" refs/remotes/origin/main refs/heads/main; do
+    if [[ -n "$ref" ]] && git rev-parse -q --verify "$ref^{commit}" >/dev/null 2>&1; then base="$ref"; break; fi
+  done
+  [[ -n "$base" ]] || return 0
+  ref="${base#refs/heads/}"
+  [[ "$branch" != "${ref#refs/remotes/origin/}" ]] || return 0
+  n="$(git rev-list --count "$base..HEAD" 2>/dev/null)" || return 0
+  if [[ "$n" =~ ^[0-9]+$ ]] && (( n > 0 )); then
+    echo "[session-context] WARNING: .work/TASK.md is still the unfilled template, but branch $branch has $n commit(s) of its own; fill in the task record (kernel rule 4) before going on."
+  fi
+  return 0
+}
+unfilled_task_block || true
+
+# task_digest SIZE: the parts of a large task record a session needs to go on:
+# the header, Goal, [open] assumptions, unticked criteria, plan rows not done,
+# the verdict's first line and the last 10 progress lines. A wrapped list item
+# counts as one line. Lines are cut at 400 bytes and the whole at 12000, with
+# the verdict, progress and criteria served before the assumptions and plan.
+# POSIX awk only (mawk and BSD awk too); bytes are counted under LC_ALL=C.
+task_digest() {
+  LC_ALL=C awk -v size="$1" '
+    # The cut drops the last multibyte character, which it may have split.
+    function clip(s, max) {
+      if (length(s) <= max) return s
+      s = substr(s, 1, max - 4)
+      sub(/[\300-\377][\200-\277]*$/, "", s)
+      return s " ..."
+    }
+    function wanted(s) {
+      if (sec == "A") return s ~ /^[-*] \[open\]/
+      if (sec == "C") return s ~ /^[ \t]*[-*] \[ \]/
+      if (sec == "V") return n["V"] == 0
+      return sec != ""
+    }
+    function add(s) { n[sec]++; item[sec, n[sec]] = s }
+    function plan_row(s,   row, c, k, st) {
+      row = s
+      gsub(/\\[|]/, "\001", row)
+      k = split(row, c, "|")
+      st = tolower(c[k - 1]); gsub(/[ \t]/, "", st)
+      if (st == "done" || st ~ /^:?-+:?$/) return
+      # A cut row keeps its status cell: blocked must not read as todo.
+      if (length(s) > 400) s = clip(s, 394 - length(st)) " | " st " |"
+      add(s)
+    }
+    # fit: how many lines of section k, from line a on, stay within cap bytes
+    # and within what is left of the total.
+    function fit(k, a, cap,   i, u, len) {
+      from[k] = a; upto[k] = a - 1
+      if (n[k] < a) return
+      u = (k in head) ? length(head[k]) + 1 : 0
+      for (i = a; i <= n[k]; i++) {
+        len = length(clip(item[k, i], 400)) + 1
+        if (u + len > cap || used + u + len > 11000) break
+        u += len; upto[k] = i
+      }
+      if (upto[k] >= a) used += u
+    }
+    BEGIN { sec = "H" }
+    { gsub(/\r/, "") }
+    /^## / {
+      comment = 0; open = 0; sec = ""
+      if ($0 ~ /^## Goal/) sec = "G"
+      else if ($0 ~ /^## Assumptions/) sec = "A"
+      else if ($0 ~ /^## Acceptance criteria/) sec = "C"
+      else if ($0 ~ /^## Plan[ \t]*$/) sec = "P"
+      else if ($0 ~ /^## Review verdict/) sec = "V"
+      else if ($0 ~ /^## Progress/) sec = "L"
+      if (sec != "" && !(sec in head)) head[sec] = clip($0, 400)
+      next
+    }
+    comment { if (index($0, "-->")) comment = 0; next }
+    /^[ \t]*<!--/ { if (!index($0, "-->")) comment = 1; next }
+    /^[ \t]*$/ { open = 0; next }
+    sec == "P" { if ($0 ~ /^[|]/) plan_row($0); next }
+    /^[ \t]/ && !/^[ \t]+[-*] / {
+      # A wrapped line belongs to the item above it, printed or not.
+      if (open && length(item[sec, n[sec]]) <= 400) {
+        s = $0; sub(/^[ \t]+/, "", s)
+        item[sec, n[sec]] = item[sec, n[sec]] " " s
+      }
+      if (open || sec == "A" || sec == "C") next
+    }
+    { open = 0; if (wanted($0)) { add($0); open = 1 } }
+    END {
+      fit("H", 1, 1500)
+      fit("V", 1, 900)
+      fit("L", n["L"] > 10 ? n["L"] - 9 : 1, 5000)
+      fit("G", 1, 2000)
+      fit("C", 1, 11000)
+      fit("A", 1, 11000)
+      fit("P", 1, 11000)
+      m = split("H G A C P V L", order, " ")
+      for (j = 1; j <= m; j++) {
+        k = order[j]
+        if (n[k] < 1) continue
+        if (k in head) print clip(head[k], 400)
+        for (i = from[k]; i <= upto[k]; i++) print clip(item[k, i], 400)
+        if (upto[k] < n[k]) print "... " (n[k] - upto[k]) " more in this section"
+      }
+      print "[session-context] .work/TASK.md: " (size - used) " of " size " bytes left out; read the file for the rest."
+    }
+  ' .work/TASK.md 2>/dev/null
+}
+
 if [[ -f .work/TASK.md ]] && ! grep -q '{{title}}' .work/TASK.md; then
   echo "[session-context] In-progress task state (.work/TASK.md):"
-  cat .work/TASK.md
+  task_size="$(wc -c < .work/TASK.md 2>/dev/null | tr -d ' ' || true)"
+  if [[ "$task_size" =~ ^[0-9]+$ ]] && (( task_size > 12000 )); then
+    task_digest "$task_size" || echo "[session-context] .work/TASK.md: $task_size bytes, not printed; read the file."
+  else
+    cat .work/TASK.md || true
+  fi
   # Unattended run: one line naming the owner's pre-approved scope and the report path.
   un="$(grep -m1 -E '^Unattended:[[:space:]]*yes' .work/TASK.md 2>/dev/null || true)"
   un="${un%$'\r'}"
@@ -173,6 +290,12 @@ preferences_block() {
   return 0
 }
 preferences_block || true
+
+# Papercuts: one line so the agent knows the command exists (no skill, no
+# kernel text). Printed only while the script is present.
+if [[ -f scripts/papercut.sh ]]; then
+  echo "[session-context] Papercuts: a tool, doc or guard got in your way? File it at once: bash scripts/papercut.sh add (fields: bash scripts/papercut.sh help)."
+fi
 
 # Maintenance cadence (docs/procedures/maintain.md step 7): one line when
 # docs/lessons/MAINTENANCE.log holds no "YYYY-MM-DD maintain: ..." entry dated
