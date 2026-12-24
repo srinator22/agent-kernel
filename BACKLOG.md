@@ -27,7 +27,7 @@ with a reason. Priorities P0-P3 per docs/procedures/audit.md.
 | Gate-edit lister: a script prints every place a change weakens a check (skipped or removed tests, suppression comments, looser thresholds) for the reviewer | P2 | idea from garrytan/gstack gate-diff (MIT); ADR 0018 only watches named gate files | open |
 | Test steps fail when zero tests ran | P2 | idea from garrytan/gstack; belongs with the software profile skip budget row | open |
 | Finish mesh-to-cad: independent review, a run on a second mesh, the open acceptance criteria of its first task record | P3 | brought into the library as unfinished on 2026-12-25 | open |
-| KiCad MCP patches: rebase on current upstream and offer them there; drop the patch once merged | P3 | docs/library/mcp/kicad is pinned to an older upstream commit | open |
+| Finish the KiCad MCP patches: port the multi-unit `create_symbol` part to current upstream by hand, build and test the patched server, offer both upstream, then drop them here once merged | P2 | docs/library/mcp/kicad is marked unfinished (owner, 2026-12-25): on upstream d58f6af only the first patch applies | open |
 | Session pause and resume: a short handoff file written before a stop and read by the next session | P3 | two projects built one independently; needs the owner to confirm the source may be reused | open |
 | scripts/bg.sh stop also ends child processes and checks the process start time before stopping | P3 | reported by a started project; a reused process id could hit another program | open |
 | Two scripts/check.sh runs in one checkout refuse or wait instead of overlapping | P3 | reported by a started project | open |

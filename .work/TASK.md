@@ -42,6 +42,7 @@ main as the only branch.
 - [ ] The writing checker flags what it claims, including curly apostrophes, and ignores Markdown links -> docs/library/tools/tests/test_writing_check.py
 - [ ] The owner's remarks on writing reach the dream digest under their own ids, and the dreamer may propose an exact edit to the writing skill -> tests/template/test_feedback.sh
 - [ ] stl_bbox reports size and count for binary and ASCII files -> docs/library/tools/tests/test_stl_bbox.py
+- [ ] The owner's closed design loop (design, analyse, redesign until a clean round) is a rule every project gets, with a library skill and procedure -> judgment: docs/rules/scientific-integrity.md and docs/library/procedures/design-loop.md read against the source project's practice
 - [ ] No private name, path or owner quote in any new file -> judgment: private-terms.sh check with the owner's list plus a reviewer read
 - [ ] The full gate is green on the pushed head -> judgment: CI check job log with its verified tree line
 
@@ -61,6 +62,7 @@ main as the only branch.
 - 2026-12-25 N1 to N5 done. Local results: test_tree_id 24, test_session_context 140, test_check_always_fast 46, test_ci_gate_files 16, test_private_terms 147, test_feedback 119, test_dream 439, writing check 26, stl_bbox 8 passed, 0 failed; Inventor server 70 passed with a fake Inventor, 11 live tests not run on the copy; KiCad patches apply at cbb59a6, 17 tests passed. CadQuery absent, so 10 mesh tests skipped.
 - 2026-12-25 The writing detector was tried on 4603 real local messages: it first caught about 8 true remarks and missed clear requests to reword a text; STRONG_ACT added with failing tests first.
 - 2026-12-25 A builder ran git fetch --dry-run in a live server clone outside this repository, against the brief: unused objects were added to its .git folder; its branch and files are unchanged. Told the owner.
+- 2026-12-25 Owner added two points in chat: mark the KiCad patches unfinished, and bring in the closed design loop. Both done; the loop is written from one project's records, generic.
 - 2026-12-25 PR 24, PR 25 and task/mesh-to-cad merged onto b21/central; dream set A applied; 79 finished backlog rows archived.
 
 ## Review verdict

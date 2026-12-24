@@ -50,7 +50,7 @@ These rules govern process. Project truth lives in the Project decisions section
 - Architecture and boundaries -> docs/rules/architecture.md
 - Security, secrets, exposure -> docs/rules/security.md
 - Data classes, provenance, hashing, what enters git -> docs/rules/data-provenance.md
-- Experiments, models, leakage, validation status -> docs/rules/scientific-integrity.md
+- Experiments, models, design-and-analysis loops, leakage, validation status -> docs/rules/scientific-integrity.md
 - Deleting or overwriting anything material -> docs/rules/destructive-actions.md
 - CI permissions, pinning, caching, deploy gating -> docs/rules/ci-baseline.md
 - CI cost, slow or expensive checks, staging, reuse, selection, sharding -> docs/procedures/ci-cost.md

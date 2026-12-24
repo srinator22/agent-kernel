@@ -201,9 +201,11 @@ one that proved unhelpful is archived with its reason.
 | inventor_build | tool | Rebuilds the result as a parametric Inventor part, or prints the plan (unfinished item) | a sensor circuit board conversion (ported and generalised) |
 | stl_bbox | tool | Size and triangle count of STL files, with expected-size and build-volume checks | a 3D-printed product project |
 | mcp-server | procedure | Rules for building, upgrading and adopting an MCP server: pinned version, tool table, preview with a one-use token, read-only switch, time limits, tests against a fake, switch and switch-back steps | tool servers for CAD and circuit board work |
-| kicad | mcp patches | Two patches for mixelpixx/KiCAD-MCP-Server (MIT) at a named commit: Python paths of the running KiCad only, project-relative library paths, several units in `create_symbol` | a circuit board tool server |
+| kicad | mcp patches | Unfinished: not ported to the newest upstream. Two patches for mixelpixx/KiCAD-MCP-Server (MIT) at a named commit: Python paths of the running KiCad only, project-relative library paths, several units in `create_symbol` | a circuit board tool server |
 | inventor | mcp server | Changed full copy of NeonGlay/inventor-mcp (MIT, archived): separate sessions, undo on a bad result, model checks, pictures, checked export; `ORIGIN.md` has installation and limits | a CAD tool server |
 | writing-for-people | skill | Writes, rewrites and checks text for one named reader, with a recipe per kind of text and a wording checker (`check.py`); this copy is the master and improves through the dream (ADR 0021) | a hardware product project |
+| design-loop | skill | Starts the design loop for a part, mechanism or board judged by analysis | a moulded plastic product |
+| design-loop | procedure | Targets and a feature register, then rounds of design, quick checks, full analysis and adversarial review until one full round finds nothing to fix | a moulded plastic product |
 | measure | procedure | How to trust a performance number, and a bounded loop for improving one | new (published benchmark and autoresearch advice) |
 | skill-eval | procedure | Compares a skill before and after an edit, and without it, on fixed cases judged blind | new (published skill evaluation advice) |
 | mesh-to-cad | toolchain | CadQuery and OpenCascade, trimesh, Inventor; commercial and learned alternatives considered, with licences and why not used | a sensor circuit board conversion |

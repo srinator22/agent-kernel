@@ -1,5 +1,9 @@
 # Two patches for the KiCad MCP server
 
+**Unfinished.** The patches work on the older upstream commit named below. The second
+one still has to be ported to the newest upstream, the patched server has not been
+built from this copy, and neither patch has been offered upstream.
+
 These patches fix three faults in an MCP server that lets an AI assistant work in
 KiCad. The server itself is not in this folder.
 

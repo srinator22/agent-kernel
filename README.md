@@ -324,7 +324,8 @@ quality and safety, production, documentation, video, CG render): read-only
 leads that review and decide, and specialists that each write one folder
 (ADR 0005). Photoreal product stills, animation and product films use the
 render roles with the library `product-render` procedure, skill and tools
-(ADR 0007).
+(ADR 0007). For a physical part, the library `design-loop` skill repeats design,
+analysis and review until a full round finds nothing left to fix.
 
 </details>
 

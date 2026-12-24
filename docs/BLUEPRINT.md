@@ -763,4 +763,5 @@ One line each; the record is the ADR or file named.
 - `scripts/papercut.sh` files what got in the agent's way in a local log; each dream digest shows it.
 - `docs/library/mcp/` holds KiCad server patches and a changed copy of an Inventor server; `docs/library/` also gains `mesh-to-cad` (unfinished), `stl_bbox`, `mcp-server`, `skill-eval` and `measure`.
 - Session start prints a digest of a task record above 12000 bytes. `scripts/private-terms.sh` uses the main checkout's list in a linked worktree. `scripts/tree-id.sh` ignores files being written in `.work/`.
+- `docs/rules/scientific-integrity.md` states design as a closed loop; the library `design-loop` skill and procedure carry the steps, the feature register and the round log.
 - `REVIEW.md` says what blocks a merge. Later review rounds get the earlier findings, and a third FAIL goes to the owner.
